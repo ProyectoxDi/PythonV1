@@ -808,6 +808,8 @@ window.ACADEMIA.ACADEMY = {
 
           ${extraHeaderContent}
 
+          <button class="theme-toggle-button" type="button" data-theme-toggle aria-label="Activar modo oscuro" title="Activar modo oscuro"><span data-theme-icon aria-hidden="true">🌙</span><span data-theme-label>Modo noche</span></button>
+
         </div>
 
       </header>
