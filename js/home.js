@@ -25,7 +25,7 @@ window.ACADEMIA.HOME = {
               <div class="brand-name">Academia Python</div>
             </div>
             <div class="header-auth">
-              <span id="account-status" aria-live="polite">Conecta tu cuenta para guardar el avance.</span>
+              <span id="account-status" aria-live="polite">Puedes practicar sin iniciar sesión.</span>
               <button class="btn btn-secondary google-login-button" id="google-login-button" type="button">
                 <svg class="google-logo" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
                   <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" transform="translate(0 4)"/>
@@ -57,7 +57,7 @@ window.ACADEMIA.HOME = {
                 </button>
               </div>
               <p id="sync-status" role="status" aria-live="polite">
-                Tu avance se guardará automáticamente en Google Drive.
+                Tu avance se guarda en este dispositivo. Conecta Google para sincronizarlo.
               </p>
             </div>
 
