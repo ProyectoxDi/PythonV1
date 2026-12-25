@@ -294,6 +294,7 @@ window.ACADEMIA.PROGRESS = (function () {
   function exportCurrentStudent() {
     const store = readStore();
     const student = clone(getStudent(store));
+    delete student.studentId;
 
     // El archivo de Drive contiene progreso, no código del estudiante,
     // mensajes de error ni contenido que pueda interpretarse como programa.
