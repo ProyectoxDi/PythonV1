@@ -42,3 +42,5 @@ window.ACADEMIA.THEME = (function () {
   }
   return { initialize, getTheme: () => currentTheme, setTheme: theme => apply(theme, true) };
 })();
+
+window.ACADEMIA.THEME.initialize();
