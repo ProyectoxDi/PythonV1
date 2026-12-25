@@ -8,6 +8,8 @@
 window.ACADEMIA = window.ACADEMIA || {};
 
 window.ACADEMIA.ACADEMY = {
+  _headerAuthUnsubscribe: null,
+
 
   /* ========================================================
      CONFIGURACIÓN DE NIVELES
@@ -738,6 +740,35 @@ window.ACADEMIA.ACADEMY = {
      CABECERA REUTILIZABLE
      ======================================================== */
 
+  bindHeaderAuth: function () {
+    const auth = window.ACADEMIA.AUTH;
+    const loginButton = document.getElementById("google-login-button");
+    const logoutButton = document.getElementById("google-logout-button");
+    const loginLabel = loginButton?.querySelector(".google-login-label");
+    const accountStatus = document.getElementById("account-status");
+    if (!auth || !loginButton || !logoutButton) return;
+    if (typeof this._headerAuthUnsubscribe === "function") { this._headerAuthUnsubscribe(); this._headerAuthUnsubscribe = null; }
+    const renderState = (state) => {
+      if (accountStatus) accountStatus.textContent = state.authenticated ? "Cuenta Google conectada" : "Google no conectado";
+      if (loginLabel) loginLabel.textContent = state.authenticated ? (state.driveAuthorized ? "Google conectado" : "Conectar Google Drive") : "Continuar con Google";
+      logoutButton.hidden = !state.authenticated;
+    };
+    this._headerAuthUnsubscribe = auth.subscribe(renderState);
+    loginButton.addEventListener("click", async () => {
+      loginButton.disabled = true; if (loginLabel) loginLabel.textContent = "Conectando...";
+      try { await auth.signIn(); } catch (error) {
+        if (accountStatus) accountStatus.textContent = error.message || "No fue posible conectar Google.";
+        console.error("Error de autenticación o Drive:", error);
+      } finally { loginButton.disabled = false; renderState(auth.getState()); }
+    });
+    logoutButton.addEventListener("click", async () => {
+      logoutButton.disabled = true;
+      try { await auth.signOut(); } catch (error) {
+        console.error("No fue posible cambiar de cuenta.", error);
+        if (accountStatus) accountStatus.textContent = error.message || "No fue posible cambiar de cuenta.";
+      } finally { logoutButton.disabled = false; }
+    });
+  },
   renderHeader: function (extraHeaderContent = "") {
 
     return `
