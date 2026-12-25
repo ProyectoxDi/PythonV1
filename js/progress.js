@@ -380,6 +380,7 @@ window.ACADEMIA.PROGRESS = (function () {
       if (!record || typeof record !== "object" || Array.isArray(record) ||
           !Number.isSafeInteger(record.topicId) || record.topicId < 1 ||
           !Number.isSafeInteger(record.challengeId) || record.challengeId < 1 ||
+          key !== String(record.topicId) + ":" + String(record.challengeId) ||
           !Array.isArray(record.attempts) ||
           record.attempts.length > MAX_ATTEMPTS_PER_CHALLENGE ||
           typeof record.passed !== "boolean" ||
@@ -398,10 +399,10 @@ window.ACADEMIA.PROGRESS = (function () {
     student.history.forEach(function (item) {
       if (!item || typeof item !== "object" || Array.isArray(item) ||
           typeof item.attemptId !== "string" || item.attemptId.length > 100 ||
-          !Number.isSafeInteger(item.topicId) ||
-          !Number.isSafeInteger(item.levelId) ||
-          !Number.isSafeInteger(item.challengeId) ||
-          !Number.isSafeInteger(item.attemptNumber) ||
+          !Number.isSafeInteger(item.topicId) || item.topicId < 1 ||
+          !Number.isSafeInteger(item.levelId) || item.levelId < 1 ||
+          !Number.isSafeInteger(item.challengeId) || item.challengeId < 1 ||
+          !Number.isSafeInteger(item.attemptNumber) || item.attemptNumber < 1 ||
           !isValidDateOrNull(item.startedAt) ||
           !isValidDateOrNull(item.completedAt) ||
           typeof item.executionStatus !== "string" || item.executionStatus.length > 40 ||
