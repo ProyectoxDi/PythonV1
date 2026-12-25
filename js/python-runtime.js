@@ -148,6 +148,7 @@ input = __academia_input__
 
 <script>
 
+(function () {
 "use strict";
 
 
@@ -994,6 +995,7 @@ function establishPrivateChannel(event) {
 }
 
 window.addEventListener("message", establishPrivateChannel);
+})();
 
 <\/script>
 
