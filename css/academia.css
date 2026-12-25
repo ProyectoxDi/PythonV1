@@ -2321,9 +2321,12 @@ button.challenge-progress-step {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 38px;
-  width: 38px;
-  height: 38px;
+  flex: 0 0 var(--header-control-height, 38px);
+  width: var(--header-control-height, 38px);
+  min-width: var(--header-control-height, 38px);
+  min-height: var(--header-control-height, 38px);
+  height: var(--header-control-height, 38px);
+  box-sizing: border-box;
   padding: 0;
   border: 1px solid rgba(255, 255, 255, 0.24);
   border-radius: 10px;
