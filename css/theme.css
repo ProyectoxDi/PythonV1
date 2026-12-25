@@ -90,3 +90,103 @@ html, body, #app { min-height: 100%; }
   opacity: 0.6;
   cursor: wait;
 }
+
+
+/* Refuerzo de contraste: superficies claras heredadas en modo noche. */
+:root[data-theme="dark"] .header-auth #account-status,
+:root[data-theme="dark"] .global-sync-status {
+  color: #cbd5e1;
+}
+
+:root[data-theme="dark"] .catalog-stat,
+:root[data-theme="dark"] .challenge-introduction,
+:root[data-theme="dark"] .challenge-objective,
+:root[data-theme="dark"] .challenge-instructions,
+:root[data-theme="dark"] .challenge-hints,
+:root[data-theme="dark"] .challenge-hint {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+:root[data-theme="dark"] .level-total,
+:root[data-theme="dark"] .challenge-open-button,
+:root[data-theme="dark"] .topic-icon,
+:root[data-theme="dark"] .selected-topic-icon,
+:root[data-theme="dark"] .level-icon,
+:root[data-theme="dark"] .challenge-level-icon,
+:root[data-theme="dark"] .challenge-count,
+:root[data-theme="dark"] .challenge-card-number,
+:root[data-theme="dark"] .challenge-progress-step {
+  background-color: #243650;
+  color: #dbeafe;
+  border-color: #35465d;
+}
+
+:root[data-theme="dark"] .challenge-note,
+:root[data-theme="dark"] .challenge-development-notice,
+:root[data-theme="dark"] .editor-status[data-state="waiting"],
+:root[data-theme="dark"] .editor-status[data-state="stopped"] {
+  background-color: #352b1b;
+  color: #fcd9a5;
+  border-color: #71552c;
+}
+
+:root[data-theme="dark"] .editor-status[data-state="success"] {
+  background-color: #153326;
+  color: #bbf7d0;
+  border-color: #276749;
+}
+
+:root[data-theme="dark"] .editor-status[data-state="error"] {
+  background-color: #3a2025;
+  color: #fecaca;
+  border-color: #7f303b;
+}
+
+:root[data-theme="dark"] .editor-status[data-state="running"] {
+  background-color: #1d3150;
+  color: #bfdbfe;
+  border-color: #355782;
+}
+
+:root[data-theme="dark"] .editor-challenge-accordion > summary {
+  color: var(--color-text);
+}
+
+:root[data-theme="dark"] .editor-challenge-accordion > .editor-challenge-statement,
+:root[data-theme="dark"] .editor-challenge-accordion > .editor-challenge-instructions,
+:root[data-theme="dark"] .editor-challenge-accordion > .editor-challenge-hints {
+  color: var(--color-text-secondary);
+}
+
+:root[data-theme="dark"] .challenge-note p,
+:root[data-theme="dark"] .challenge-development-notice p {
+  color: inherit;
+}
+
+:root[data-theme="dark"] .topic-progress-track {
+  background-color: #35465d;
+}
+
+:root[data-theme="dark"] .challenge-progress-step.green {
+  background-color: #173c2a;
+  color: #bbf7d0;
+}
+
+:root[data-theme="dark"] .challenge-progress-step.yellow {
+  background-color: #46371d;
+  color: #fde68a;
+}
+
+:root[data-theme="dark"] .challenge-progress-step.red {
+  background-color: #48242b;
+  color: #fecaca;
+}
+
+:root[data-theme="dark"] .editor-tool-button:hover,
+:root[data-theme="dark"] .challenge-open-button:hover,
+:root[data-theme="dark"] .level-open-button:hover {
+  background-color: #2a405d;
+  color: #eff6ff;
+}
