@@ -769,6 +769,12 @@ window.ACADEMIA.ACADEMY = {
       } finally { logoutButton.disabled = false; }
     });
   },
+  unbindHeaderAuth: function () {
+    if (typeof this._headerAuthUnsubscribe === "function") {
+      this._headerAuthUnsubscribe();
+      this._headerAuthUnsubscribe = null;
+    }
+  },
   renderHeader: function (extraHeaderContent = "") {
 
     return `
