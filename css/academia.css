@@ -2377,3 +2377,9 @@ button.challenge-progress-step {
 @media (max-width: 600px) {
   .header-back-button { flex-basis: 38px; width: 38px; height: 38px; }
 }
+
+/* Cabecera del editor: cuenta centrada entre identidad y progreso. */
+.main-header .header-content:has(.editor-header-center) { justify-content: flex-start; }
+.main-header .header-content:has(.editor-header-center) > .global-sync-status { margin-left: 0; }
+.main-header .header-content:has(.editor-header-center) > .challenge-progress-panel { flex: 1 1 auto; margin-left: 12px; }
+@media (max-width: 850px) { .main-header .header-content:has(.editor-header-center) { flex-wrap: wrap; } .main-header .header-content:has(.editor-header-center) > .challenge-progress-panel { flex-basis: 100%; margin: 0 0 8px; } }
