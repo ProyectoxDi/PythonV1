@@ -421,6 +421,118 @@ window.ACADEMIA.PROGRESS = (function () {
     return true;
   }
 
+  function mergeStudentData(current, incoming, currentId) {
+    const base = current ? clone(current) : {
+      createdAt: incoming.createdAt,
+      updatedAt: incoming.updatedAt,
+      challenges: {},
+      history: []
+    };
+
+    const source = incoming || {};
+    const merged = {
+      studentId: currentId,
+      createdAt: [base.createdAt, source.createdAt].filter(Boolean).sort()[0] || new Date().toISOString(),
+      updatedAt: [base.updatedAt, source.updatedAt].filter(Boolean).sort().slice(-1)[0] || new Date().toISOString(),
+      challenges: {},
+      history: []
+    };
+
+    const keys = new Set([
+      ...Object.keys(base.challenges || {}),
+      ...Object.keys(source.challenges || {})
+    ]);
+
+    keys.forEach(function (key) {
+      if (!/^\\d{1,4}:\\d{1,4}$/.test(key)) return;
+      const left = (base.challenges || {})[key] || {};
+      const right = (source.challenges || {})[key] || {};
+      const attemptsById = new Map();
+
+      (Array.isArray(left.attempts) ? left.attempts : [])
+        .concat(Array.isArray(right.attempts) ? right.attempts : [])
+        .forEach(function (attempt) {
+          if (!attempt || typeof attempt.id !== "string") return;
+          const previous = attemptsById.get(attempt.id);
+          if (!previous || (!previous.completedAt && attempt.completedAt)) {
+            attemptsById.set(attempt.id, clone(attempt));
+          }
+        });
+
+      const attempts = Array.from(attemptsById.values())
+        .sort((a, b) => Date.parse(a.startedAt || 0) - Date.parse(b.startedAt || 0))
+        .slice(-MAX_ATTEMPTS_PER_CHALLENGE);
+      const passed = left.passed === true || right.passed === true;
+      const passedDates = [left.firstPassedAt, right.firstPassedAt].filter(Boolean).sort();
+      const attemptDates = [left.lastAttemptAt, right.lastAttemptAt].filter(Boolean).sort();
+
+      merged.challenges[key] = {
+        topicId: Number(left.topicId || right.topicId),
+        challengeId: Number(left.challengeId || right.challengeId),
+        attempts: attempts,
+        passed: passed,
+        abandoned: passed ? false : (left.abandoned === true || right.abandoned === true),
+        firstPassedAt: passedDates[0] || null,
+        lastAttemptAt: attemptDates.slice(-1)[0] || null
+      };
+    });
+
+    const historyById = new Map();
+    (Array.isArray(base.history) ? base.history : [])
+      .concat(Array.isArray(source.history) ? source.history : [])
+      .forEach(function (item) {
+        if (!item || typeof item.attemptId !== "string") return;
+        const previous = historyById.get(item.attemptId);
+        if (!previous || (!previous.completedAt && item.completedAt)) {
+          historyById.set(item.attemptId, clone(item));
+        }
+      });
+
+    merged.history = Array.from(historyById.values())
+      .sort((a, b) => Date.parse(a.startedAt || 0) - Date.parse(b.startedAt || 0))
+      .slice(-MAX_HISTORY);
+
+    // La unión conserva los registros de ambos orígenes y fuerza una
+    // nueva marca temporal para que la versión combinada se sincronice.
+    merged.updatedAt = new Date().toISOString();
+    return merged;
+  }
+
+  function adoptLocalProgressForAuthenticatedStudent() {
+    const currentId = identityProvider.getStudentId();
+    const localKey = "academia-python.local-student-id";
+    let localId = null;
+
+    try {
+      localId = window.localStorage.getItem(localKey);
+    } catch (error) {
+      console.warn("No fue posible consultar la identidad local.", error);
+      return false;
+    }
+
+    if (!localId || localId === currentId) return true;
+
+    const store = readStore();
+    const guestStudent = store.students[localId];
+    if (!guestStudent) return true;
+
+    store.students[currentId] = mergeStudentData(
+      store.students[currentId] || null,
+      guestStudent,
+      currentId
+    );
+    return writeStore(store);
+  }
+
+  function mergeCurrentStudent(payload) {
+    validateStudentPayload(payload);
+    const store = readStore();
+    const currentId = identityProvider.getStudentId();
+    const existing = store.students[currentId] || null;
+    store.students[currentId] = mergeStudentData(existing, payload.student, currentId);
+    return writeStore(store);
+  }
+
   function importCurrentStudent(payload) {
     // Importación de datos únicamente: nunca se evalúa ni ejecuta
     // ningún campo del JSON como JavaScript, HTML o código Python.
@@ -483,6 +595,8 @@ window.ACADEMIA.PROGRESS = (function () {
 
   return {
     getStudentId: identityProvider.getStudentId,
+    adoptLocalProgressForAuthenticatedStudent: adoptLocalProgressForAuthenticatedStudent,
+    mergeCurrentStudent: mergeCurrentStudent,
     getRecord: getRecord,
     getVisualState: getVisualState,
     startAttempt: startAttempt,
