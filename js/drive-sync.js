@@ -66,7 +66,9 @@ window.ACADEMIA.DRIVE_SYNC = (function () {
         const body = await response.json();
         detail = body.error && body.error.message ? body.error.message : "";
       } catch (_) {}
-      if (response.status === 401) {
+      if (response.status === 401 &&
+          expectedSession === sessionVersion &&
+          requestToken === token) {
         connected = false;
         setStatus("reauthorize", "La autorización de Drive venció. Vuelve a conectar tu cuenta.");
       }
