@@ -444,7 +444,7 @@ window.ACADEMIA.PROGRESS = (function () {
     ]);
 
     keys.forEach(function (key) {
-      if (!/^\\d{1,4}:\\d{1,4}$/.test(key)) return;
+      if (!/^\d{1,4}:\d{1,4}$/.test(key)) return;
       const left = (base.challenges || {})[key] || {};
       const right = (source.challenges || {})[key] || {};
       const attemptsById = new Map();
