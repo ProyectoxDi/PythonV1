@@ -35,6 +35,7 @@ window.ACADEMIA.HOME = {
                 </svg>
                 <span class="google-login-label">Continuar con Google</span>
               </button>
+              <button class="theme-toggle-button" type="button" data-theme-toggle aria-label="Activar modo oscuro" title="Activar modo oscuro"><span data-theme-icon aria-hidden="true">🌙</span><span data-theme-label>Modo noche</span></button>
               <button class="btn btn-secondary" id="google-logout-button" type="button" hidden>
                 Cambiar cuenta
               </button>
