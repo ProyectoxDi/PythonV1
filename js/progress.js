@@ -308,12 +308,16 @@ window.ACADEMIA.PROGRESS = (function () {
       delete item.error;
     });
 
-    return {
+    const payload = {
       format: EXPORT_FORMAT,
       version: 1,
       exportedAt: new Date().toISOString(),
       student: student
     };
+
+    // No se sincroniza un respaldo local que no cumpla el esquema permitido.
+    validateStudentPayload(payload);
+    return payload;
   }
 
   function isValidDateOrNull(value) {
