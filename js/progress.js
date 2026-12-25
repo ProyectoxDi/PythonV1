@@ -291,6 +291,11 @@ window.ACADEMIA.PROGRESS = (function () {
     return clone(student.history);
   }
 
+  function hasCurrentStudent() {
+    const store = readStore();
+    return Boolean(store.students[identityProvider.getStudentId()]);
+  }
+
   function exportCurrentStudent() {
     const store = readStore();
     const student = clone(getStudent(store));
@@ -484,6 +489,7 @@ window.ACADEMIA.PROGRESS = (function () {
     markAbandoned: markAbandoned,
     getTopicSummary: getTopicSummary,
     getHistory: getHistory,
+    hasCurrentStudent: hasCurrentStudent,
     exportCurrentStudent: exportCurrentStudent,
     importCurrentStudent: importCurrentStudent,
     validateStudentPayload: validateStudentPayload
