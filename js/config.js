@@ -46,7 +46,7 @@ window.ACADEMIA.CONFIG = {
 
     pythonRuntime: "Pyodide",
 
-    storage: "IndexedDB"
+    storage: "localStorage (copia temporal) + Google Drive API"
 
   }
 
