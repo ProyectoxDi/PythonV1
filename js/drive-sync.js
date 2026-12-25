@@ -16,6 +16,7 @@ window.ACADEMIA.DRIVE_SYNC = (function () {
   const MIME_JSON = "application/json";
 
   let token = null;
+  let sessionVersion = 0;
   let folderId = null;
   let fileId = null;
   let connected = false;
@@ -39,13 +40,25 @@ window.ACADEMIA.DRIVE_SYNC = (function () {
     return connected && Boolean(token && folderId && fileId);
   }
 
-  async function request(url, options) {
-    if (!token) throw new Error("La autorización de Google Drive no está disponible.");
+  function assertSession(expectedSession) {
+    if (expectedSession !== sessionVersion || !token) {
+      throw new Error("La sesión de Google cambió. Se canceló la operación anterior.");
+    }
+  }
+
+  async function request(url, options, expectedSession = sessionVersion) {
+    assertSession(expectedSession);
+    const requestToken = token;
     const response = await fetch(url, Object.assign({}, options || {}, {
       headers: Object.assign({
-        Authorization: "Bearer " + token
+        Authorization: "Bearer " + requestToken
       }, options && options.headers ? options.headers : {})
     }));
+
+    // Una respuesta tardía nunca debe continuar una operación de otra cuenta.
+    if (expectedSession !== sessionVersion || requestToken !== token) {
+      throw new Error("La sesión de Google cambió durante la petición.");
+    }
 
     if (!response.ok) {
       let detail = "";
@@ -62,24 +75,27 @@ window.ACADEMIA.DRIVE_SYNC = (function () {
     return response;
   }
 
-  async function listFiles(query) {
+  async function listFiles(query, session = sessionVersion) {
     const url = API + "/files?q=" + encodeURIComponent(query) +
       "&spaces=drive&pageSize=20&fields=files(id,name,mimeType,modifiedTime,webViewLink)";
-    const response = await request(url);
+    const response = await request(url, undefined, session);
     const data = await response.json();
+    assertSession(session);
     return Array.isArray(data.files) ? data.files : [];
   }
 
-  async function createFolder() {
+  async function createFolder(session = sessionVersion) {
     const response = await request(API + "/files?fields=id,name", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name: FOLDER_NAME, mimeType: MIME_FOLDER })
-    });
-    return response.json();
+    }, session);
+    const result = await response.json();
+    assertSession(session);
+    return result;
   }
 
-  async function createProgressFile() {
+  async function createProgressFile(session = sessionVersion) {
     const response = await request(API + "/files?fields=id,name,modifiedTime,webViewLink", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -89,47 +105,63 @@ window.ACADEMIA.DRIVE_SYNC = (function () {
         parents: [folderId],
         description: "Progreso académico de PythonV1. Archivo de datos administrado automáticamente."
       })
-    });
-    return response.json();
+    }, session);
+    const result = await response.json();
+    assertSession(session);
+    return result;
   }
 
-  async function uploadContent(content, create) {
+  async function uploadContent(content, create, session = sessionVersion) {
     const url = UPLOAD + "/files/" + encodeURIComponent(fileId) + "?uploadType=media";
     const response = await request(url, {
       method: "PATCH",
       headers: { "Content-Type": MIME_JSON },
       body: content
-    });
-    return response.json();
+    }, session);
+    const result = await response.json();
+    assertSession(session);
+    return result;
   }
 
-  async function downloadContent() {
-    const metadata = await getFileMetadata();
+  async function downloadContent(session = sessionVersion) {
+    const metadata = await getFileMetadata(session);
+    assertSession(session);
     const size = Number(metadata.size || 0);
     if (size > 2 * 1024 * 1024) {
       throw new Error("El archivo de progreso supera el límite de 2 MB y no se descargará.");
     }
-    const response = await request(API + "/files/" + encodeURIComponent(fileId) + "?alt=media");
-    return response.text();
+    const response = await request(API + "/files/" + encodeURIComponent(fileId) + "?alt=media", undefined, session);
+    const content = await response.text();
+    assertSession(session);
+    return content;
   }
 
-  async function getFileMetadata() {
+  async function getFileMetadata(session = sessionVersion) {
     const response = await request(API + "/files/" + encodeURIComponent(fileId) +
-      "?fields=id,name,modifiedTime,webViewLink,mimeType,size");
-    return response.json();
+      "?fields=id,name,modifiedTime,webViewLink,mimeType,size", undefined, session);
+    const metadata = await response.json();
+    assertSession(session);
+    return metadata;
   }
 
-  async function ensureDriveStructure() {
+  async function ensureDriveStructure(session = sessionVersion) {
+    assertSession(session);
     const folders = await listFiles(
-      "name = '" + FOLDER_NAME + "' and mimeType = '" + MIME_FOLDER + "' and trashed = false"
+      "name = '" + FOLDER_NAME + "' and mimeType = '" + MIME_FOLDER + "' and trashed = false",
+      session
     );
-    const folder = folders.find(item => item.mimeType === MIME_FOLDER) || await createFolder();
+    assertSession(session);
+    const folder = folders.find(item => item.mimeType === MIME_FOLDER) || await createFolder(session);
+    assertSession(session);
     folderId = folder.id;
 
     const files = await listFiles(
-      "name = '" + FILE_NAME + "' and '" + folderId + "' in parents and trashed = false"
+      "name = '" + FILE_NAME + "' and '" + folderId + "' in parents and trashed = false",
+      session
     );
-    const file = files.find(item => item.mimeType === MIME_JSON) || await createProgressFile();
+    assertSession(session);
+    const file = files.find(item => item.mimeType === MIME_JSON) || await createProgressFile(session);
+    assertSession(session);
     fileId = file.id;
     lastRemoteModifiedTime = file.modifiedTime || null;
   }
@@ -172,12 +204,19 @@ window.ACADEMIA.DRIVE_SYNC = (function () {
   }
 
   async function connect(accessToken) {
+    const session = ++sessionVersion;
     token = accessToken;
     connected = false;
+    folderId = null;
+    fileId = null;
+    pendingSync = false;
+    if (syncTimer) clearTimeout(syncTimer);
+    syncTimer = null;
     setStatus("connecting", "Conectando con Google Drive...");
 
     try {
-      await ensureDriveStructure();
+      await ensureDriveStructure(session);
+      assertSession(session);
       const progress = window.ACADEMIA.PROGRESS;
 
       // Antes de cambiar al espacio autenticado, asociamos el avance
@@ -188,7 +227,9 @@ window.ACADEMIA.DRIVE_SYNC = (function () {
         }
       }
 
-      const rawRemote = await downloadContent();
+      assertSession(session);
+      const rawRemote = await downloadContent(session);
+      assertSession(session);
       let remote = null;
 
       if (rawRemote && rawRemote.trim()) {
@@ -206,17 +247,21 @@ window.ACADEMIA.DRIVE_SYNC = (function () {
 
       const mergedLocal = getLocalProgress();
       // La copia combinada pasa a ser la versión canónica de esta cuenta.
-      await uploadContent(JSON.stringify(mergedLocal), false);
+      await uploadContent(JSON.stringify(mergedLocal), false, session);
+      assertSession(session);
 
-      const metadata = await getFileMetadata();
+      const metadata = await getFileMetadata(session);
+      assertSession(session);
       lastRemoteModifiedTime = metadata.modifiedTime || lastRemoteModifiedTime;
       lastLocalUpdatedAt = window.ACADEMIA.PROGRESS.exportCurrentStudent().student.updatedAt;
       connected = true;
       setStatus("synced", "Tu avance está sincronizado con Google Drive.");
       return true;
     } catch (error) {
-      connected = false;
-      setStatus("error", error.message || "No fue posible sincronizar el progreso.");
+      if (session === sessionVersion) {
+        connected = false;
+        setStatus("error", error.message || "No fue posible sincronizar el progreso.");
+      }
       throw error;
     }
   }
@@ -247,6 +292,7 @@ window.ACADEMIA.DRIVE_SYNC = (function () {
       return false;
     }
 
+    const session = sessionVersion;
     syncing = true;
     pendingSync = false;
     setStatus("saving", "Guardando tu avance en Google Drive...");
@@ -259,7 +305,8 @@ window.ACADEMIA.DRIVE_SYNC = (function () {
       // sincronizados cambios locales que ocurran durante la petición.
       const local = getLocalProgress();
       const localSnapshotUpdatedAt = local.student.updatedAt;
-      const metadata = await getFileMetadata();
+      const metadata = await getFileMetadata(session);
+      assertSession(session);
       const remoteChanged = Boolean(
         lastRemoteModifiedTime &&
         metadata.modifiedTime &&
@@ -277,18 +324,22 @@ window.ACADEMIA.DRIVE_SYNC = (function () {
       }
 
       if (remoteChanged && !localChanged) {
-        const remote = importRemoteProgress(await downloadContent());
+        const remoteRaw = await downloadContent(session);
+        assertSession(session);
+        const remote = importRemoteProgress(remoteRaw);
         const progress = window.ACADEMIA.PROGRESS;
         if (!progress || typeof progress.mergeCurrentStudent !== "function" ||
             progress.mergeCurrentStudent(remote) !== true) {
           throw new Error("No se pudo combinar el progreso actualizado de Google Drive.");
         }
       } else if (localChanged) {
-        await uploadContent(JSON.stringify(local), false);
+        await uploadContent(JSON.stringify(local), false, session);
+        assertSession(session);
         uploadedUpdatedAt = localSnapshotUpdatedAt;
       }
 
-      const refreshed = await getFileMetadata();
+      const refreshed = await getFileMetadata(session);
+      assertSession(session);
       lastRemoteModifiedTime = refreshed.modifiedTime || lastRemoteModifiedTime;
 
       const currentLocalUpdatedAt = window.ACADEMIA.PROGRESS
@@ -307,10 +358,12 @@ window.ACADEMIA.DRIVE_SYNC = (function () {
         : "Tu avance está sincronizado con Google Drive.");
       return !pendingSync;
     } catch (error) {
-      setStatus("error", error.message || "No fue posible guardar el progreso.");
+      if (session === sessionVersion) {
+        setStatus("error", error.message || "No fue posible guardar el progreso.");
+      }
       throw error;
     } finally {
-      syncing = false;
+      if (session === sessionVersion) syncing = false;
 
       // Reintenta solo cuando hay una modificación nueva real. Un conflicto
       // remoto requiere intervención y no debe producir un bucle de reintentos.
@@ -322,6 +375,7 @@ window.ACADEMIA.DRIVE_SYNC = (function () {
   }
 
   function disconnect() {
+    sessionVersion++;
     if (syncTimer) clearTimeout(syncTimer);
     syncTimer = null;
     token = null;
