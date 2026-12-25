@@ -103,13 +103,18 @@ window.ACADEMIA.DRIVE_SYNC = (function () {
   }
 
   async function downloadContent() {
+    const metadata = await getFileMetadata();
+    const size = Number(metadata.size || 0);
+    if (size > 2 * 1024 * 1024) {
+      throw new Error("El archivo de progreso supera el límite de 2 MB y no se descargará.");
+    }
     const response = await request(API + "/files/" + encodeURIComponent(fileId) + "?alt=media");
     return response.text();
   }
 
   async function getFileMetadata() {
     const response = await request(API + "/files/" + encodeURIComponent(fileId) +
-      "?fields=id,name,modifiedTime,webViewLink,mimeType");
+      "?fields=id,name,modifiedTime,webViewLink,mimeType,size");
     return response.json();
   }
 
