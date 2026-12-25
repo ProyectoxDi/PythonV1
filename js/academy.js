@@ -762,6 +762,13 @@ window.ACADEMIA.ACADEMY = {
 
           </button>
 
+          <span
+            id="global-sync-status"
+            class="global-sync-status"
+            role="status"
+            aria-live="polite"
+          ></span>
+
           ${extraHeaderContent}
 
         </div>
