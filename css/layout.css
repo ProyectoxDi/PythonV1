@@ -206,3 +206,21 @@
     padding-right: var(--page-gutter);
   }
 }
+
+
+/* El editor se renderiza directamente como <main class="main-content editor-page">.
+   Esta regla evita depender de :has(.editor-page), que no selecciona al propio elemento. */
+.main-content.editor-page {
+  width: calc(100% - (2 * var(--page-gutter)));
+  max-width: 1450px;
+  margin-left: var(--page-gutter);
+  margin-right: auto;
+  padding: 24px 0 35px;
+}
+
+@media (max-width: 768px) {
+  .main-content.editor-page {
+    width: calc(100% - (2 * var(--page-gutter)));
+    padding: 20px 0 30px;
+  }
+}
