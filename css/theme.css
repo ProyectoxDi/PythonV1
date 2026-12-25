@@ -72,3 +72,21 @@ html, body, #app { min-height: 100%; }
 :root[data-theme="dark"] select { background-color: #111c2c; color: var(--color-text); border-color: var(--color-border); }
 :root[data-theme="dark"] .main-footer { border-color: var(--color-border); }
 @media (max-width: 720px) { .theme-toggle-button { min-height: 30px; } }
+
+/* Los controles de Google deben conservar contraste en modo noche. */
+:root[data-theme="dark"] .header-auth .google-login-button,
+:root[data-theme="dark"] .header-auth #google-logout-button {
+  background-color: #1b293d;
+  color: #e5edf7;
+  border-color: #35465d;
+}
+:root[data-theme="dark"] .header-auth .google-login-button:hover,
+:root[data-theme="dark"] .header-auth #google-logout-button:hover {
+  background-color: #263850;
+  border-color: #526782;
+}
+:root[data-theme="dark"] .header-auth .google-login-button:disabled,
+:root[data-theme="dark"] .header-auth #google-logout-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
