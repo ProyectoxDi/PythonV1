@@ -179,10 +179,15 @@ window.ACADEMIA.DRIVE_SYNC = (function () {
     try {
       await ensureDriveStructure();
       const progress = window.ACADEMIA.PROGRESS;
-      const hasLocalProgress = typeof progress.hasCurrentStudent === "function"
-        ? progress.hasCurrentStudent()
-        : false;
-      const local = getLocalProgress();
+
+      // Antes de cambiar al espacio autenticado, asociamos el avance
+      // anónimo de este navegador al UID de Google sin eliminar la copia local.
+      if (progress && typeof progress.adoptLocalProgressForAuthenticatedStudent === "function") {
+        if (progress.adoptLocalProgressForAuthenticatedStudent() !== true) {
+          throw new Error("No se pudo vincular el progreso local con la cuenta Google.");
+        }
+      }
+
       const rawRemote = await downloadContent();
       let remote = null;
 
@@ -190,22 +195,18 @@ window.ACADEMIA.DRIVE_SYNC = (function () {
         remote = importRemoteProgress(rawRemote);
       }
 
-      if (!remote) {
-        await uploadContent(JSON.stringify(local), false);
-      } else if (!hasLocalProgress) {
-        // En un dispositivo nuevo, el progreso remoto siempre prevalece
-        // sobre el registro vacío creado para preparar la sincronización.
-        applyRemoteProgress(remote);
-      } else {
-        const localDate = Date.parse(local.student.updatedAt) || 0;
-        const remoteDate = Date.parse(remote.student.updatedAt) || 0;
-
-        if (remoteDate > localDate) {
-          applyRemoteProgress(remote);
-        } else if (localDate > remoteDate) {
-          await uploadContent(JSON.stringify(local), false);
+      if (remote) {
+        // Combina intentos locales y remotos para evitar que iniciar sesión
+        // en otro dispositivo borre avances hechos sin conexión o antes del login.
+        if (!progress || typeof progress.mergeCurrentStudent !== "function" ||
+            progress.mergeCurrentStudent(remote) !== true) {
+          throw new Error("No se pudo combinar el progreso local con el de Google Drive.");
         }
       }
+
+      const mergedLocal = getLocalProgress();
+      // La copia combinada pasa a ser la versión canónica de esta cuenta.
+      await uploadContent(JSON.stringify(mergedLocal), false);
 
       const metadata = await getFileMetadata();
       lastRemoteModifiedTime = metadata.modifiedTime || lastRemoteModifiedTime;
@@ -277,7 +278,11 @@ window.ACADEMIA.DRIVE_SYNC = (function () {
 
       if (remoteChanged && !localChanged) {
         const remote = importRemoteProgress(await downloadContent());
-        window.ACADEMIA.PROGRESS.importCurrentStudent(remote);
+        const progress = window.ACADEMIA.PROGRESS;
+        if (!progress || typeof progress.mergeCurrentStudent !== "function" ||
+            progress.mergeCurrentStudent(remote) !== true) {
+          throw new Error("No se pudo combinar el progreso actualizado de Google Drive.");
+        }
       } else if (localChanged) {
         await uploadContent(JSON.stringify(local), false);
         uploadedUpdatedAt = localSnapshotUpdatedAt;
