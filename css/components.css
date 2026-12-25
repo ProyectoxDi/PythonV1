@@ -247,3 +247,34 @@
     text-align: left;
   }
 }
+
+
+/* Botón compacto de acceso con Google */
+.google-login-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 38px;
+  padding: 8px 14px;
+  border-radius: 7px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.google-login-button .google-logo {
+  display: block;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+}
+
+@media (max-width: 720px) {
+  .google-login-button {
+    min-height: 36px;
+    padding: 7px 12px;
+    font-size: 0.84rem;
+  }
+}
