@@ -148,6 +148,7 @@ window.ACADEMIA.APP = {
 
   goHome: function () {
 
+    window.ACADEMIA.ACADEMY?.unbindHeaderAuth?.();
     disposeEditorSessionIfNeeded();
 
     this.state = {
@@ -174,6 +175,8 @@ window.ACADEMIA.APP = {
      ======================================================== */
 
   goTopics: function () {
+
+    window.ACADEMIA.ACADEMY?.unbindHeaderAuth?.();
 
     if (
       (this.state.currentScreen === "challenge" || this.state.currentScreen === "editor") &&
