@@ -202,42 +202,16 @@ function isCurrentExecution(epoch) {
    COMUNICACIÓN CON LA APLICACIÓN PRINCIPAL
    ======================================================== */
 
+let runtimePort = null;
+
 function sendMessage(type, data = {}) {
-
-  if (isDisposed) {
-
-    return false;
-
-  }
-
+  if (isDisposed || !runtimePort) return false;
   try {
-
-    if (!window.parent) {
-
-      return false;
-
-    }
-
-    window.parent.postMessage({
-
-      channel: CHANNEL,
-
-      executionId: EXECUTION_ID,
-
-      type: type,
-
-      ...data
-
-    }, "*");
-
+    runtimePort.postMessage({ executionId: EXECUTION_ID, type, ...data });
     return true;
-
   } catch (error) {
-
     return false;
-
   }
-
 }
 
 
@@ -971,121 +945,55 @@ async function executePython(code) {
 
 
 /* ========================================================
-   RECIBIR MENSAJES DE LA APLICACIÓN PRINCIPAL
+   ESTABLECER CANAL PRIVADO CON LA APLICACIÓN PRINCIPAL
    ======================================================== */
 
-window.addEventListener("message", function (event) {
-
-  if (
-    isDisposed ||
-    event.source !== window.parent
-  ) {
-
-    return;
-
-  }
-
-
-  const data = event.data;
-
-
-  if (
-
-    !data ||
-
-    data.channel !== CHANNEL ||
-
-    data.executionId !== EXECUTION_ID
-
-  ) {
-
-    return;
-
-  }
-
-
-  /* ==============================================
-     INICIAR EJECUCIÓN
-     ============================================== */
+function handleRuntimeCommand(data) {
+  if (isDisposed || !data || data.executionId !== EXECUTION_ID) return;
 
   if (data.type === "run") {
-
-    if (isExecuting) {
-
-      return;
-
-    }
-
-
-    executePython(
-      String(data.code || "")
-    );
-
+    if (!isExecuting) executePython(String(data.code || ""));
     return;
-
   }
-
-
-  /* ==============================================
-     RECIBIR RESPUESTA INPUT()
-     ============================================== */
-
   if (data.type === "input-response") {
-
     receiveInputResponse(data);
-
     return;
-
   }
-
-
-  /* ==============================================
-     CANCELAR UNA ENTRADA
-     ============================================== */
-
   if (data.type === "cancel-input") {
-
-    cancelInput(
-
-      data.requestId,
-
-      "La solicitud de entrada fue cancelada."
-
-    );
-
+    cancelInput(data.requestId, "La solicitud de entrada fue cancelada.");
     return;
-
   }
-
-
-  /* ==============================================
-     CANCELAR TODAS LAS ENTRADAS
-     ============================================== */
-
   if (data.type === "cancel-all-inputs") {
-
     executionEpoch++;
-
     isExecuting = false;
-
     isDisposed = true;
-
     initializationSettled = true;
-
-    cancelPendingInputs(
-      "Las solicitudes de entrada fueron canceladas."
-    );
-
+    cancelPendingInputs("Las solicitudes de entrada fueron canceladas.");
+    if (runtimePort) runtimePort.close();
   }
+}
 
-});
+function establishPrivateChannel(event) {
+  if (
+    isDisposed ||
+    event.source !== window.parent ||
+    !event.data ||
+    event.data.type !== "ACADEMIA_CONNECT" ||
+    event.data.executionId !== EXECUTION_ID ||
+    !event.ports ||
+    event.ports.length !== 1
+  ) return;
 
+  window.removeEventListener("message", establishPrivateChannel);
+  runtimePort = event.ports[0];
+  runtimePort.onmessage = function (portEvent) {
+    handleRuntimeCommand(portEvent.data);
+  };
+  runtimePort.start();
+  initializePython();
+}
 
-/* ========================================================
-   INICIAR ENTORNO
-   ======================================================== */
-
-initializePython();
+window.addEventListener("message", establishPrivateChannel);
 
 <\/script>
 
@@ -1487,19 +1395,13 @@ initializePython();
          ENVIAR RESPUESTA
          ========================================== */
 
-      targetFrame.contentWindow.postMessage({
-
-        channel: this.channel,
-
+      if (!activeRun.port) throw new Error("El canal privado de Python no está disponible.");
+      activeRun.port.postMessage({
         type: "input-response",
-
         executionId: activeRun.id,
-
         requestId: numericId,
-
         value: String(value ?? "")
-
-      }, "*");
+      });
 
 
       return responsePromise;
@@ -1710,32 +1612,16 @@ initializePython();
         }
 
 
-        if (
-          notifyFrame &&
-          frame &&
-          frame.contentWindow
-        ) {
-
+        if (notifyFrame && activeRun && activeRun.port) {
           try {
-
-            frame.contentWindow.postMessage({
-
-              channel: this.channel,
-
+            activeRun.port.postMessage({
               type: "cancel-input",
-
               executionId: currentExecutionId,
-
               requestId: session.requestId
-
-            }, "*");
-
+            });
           } catch (error) {
-
-            // El iframe puede estar finalizando.
-
+            // El canal puede estar finalizando.
           }
-
         }
 
 
@@ -1849,49 +1735,19 @@ initializePython();
            ========================================== */
 
         const targetFrame = frame || this.frame;
-
-        if (
-
-          removeFrame &&
-
-          targetFrame &&
-
-          targetFrame.contentWindow
-
-        ) {
-
+        if (activeRun && activeRun.port) {
           try {
-
-            targetFrame.contentWindow.postMessage({
-
-              channel: this.channel,
-
+            activeRun.port.postMessage({
               type: "cancel-all-inputs",
-
               executionId: currentExecutionId
-
-            }, "*");
-
+            });
           } catch (error) {
-
-            // El iframe puede haber sido eliminado.
-
+            // El canal puede estar cerrado.
           }
-
+          activeRun.port.onmessage = null;
+          activeRun.port.close();
+          activeRun.port = null;
         }
-
-
-        /* ==========================================
-           ELIMINAR LISTENER
-           ========================================== */
-
-        window.removeEventListener(
-
-          "message",
-
-          messageHandler
-
-        );
 
 
         /* ==========================================
@@ -1945,42 +1801,9 @@ initializePython();
          ============================================== */
 
       const messageHandler = (event) => {
-
-        if (settled) {
-
-          return;
-
-        }
-
-
-        if (
-          !frame ||
-          event.source !== frame.contentWindow
-        ) {
-
-          return;
-
-        }
-
-
+        if (settled) return;
         const data = event.data;
-
-
-        if (
-
-          !data ||
-
-          data.channel !== this.channel ||
-
-          data.executionId !== currentExecutionId
-
-        ) {
-
-          return;
-
-        }
-
-
+        if (!data || data.executionId !== currentExecutionId) return;
         switch (data.type) {
 
 
@@ -2049,17 +1872,12 @@ initializePython();
               }
 
 
-              frame.contentWindow.postMessage({
-
-                channel: this.channel,
-
+              if (!activeRun.port) throw new Error("El canal privado de Python no está disponible.");
+              activeRun.port.postMessage({
                 type: "run",
-
                 executionId: currentExecutionId,
-
-                code: code
-
-              }, "*");
+                code
+              });
 
 
               /* ==================================
@@ -2650,25 +2468,15 @@ initializePython();
 
         responseReject: null,
 
-        inputSession: null
-
+        inputSession: null,
+        port: null
       };
 
 
       this.activeRun = activeRun;
 
 
-      /* ==============================================
-         REGISTRAR LISTENER
-         ============================================== */
-
-      window.addEventListener(
-
-        "message",
-
-        messageHandler
-
-      );
+      /* El listener se registra sobre el puerto privado al establecer el canal. */
 
 
       /* ==============================================
@@ -2712,6 +2520,25 @@ initializePython();
 
         activeRun.frame = frame;
 
+        const channel = new MessageChannel();
+        activeRun.port = channel.port1;
+        activeRun.port.onmessage = messageHandler;
+        activeRun.port.start();
+
+        frame.addEventListener("load", function () {
+          if (settled || this.activeRun !== activeRun || !frame.contentWindow || !activeRun.port) return;
+          try {
+            frame.contentWindow.postMessage({
+              type: "ACADEMIA_CONNECT",
+              executionId: currentExecutionId
+            }, "*", [channel.port2]);
+          } catch (error) {
+            finish({
+              success: false,
+              message: "No se pudo establecer el canal privado del entorno Python."
+            });
+          }
+        }.bind(this), { once: true });
 
       } catch (error) {
 
