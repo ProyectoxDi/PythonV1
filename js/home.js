@@ -130,6 +130,7 @@ window.ACADEMIA.HOME = {
       if (state.authenticated) {
         accountStatus.textContent = "Cuenta: " + (state.email || "Google");
         setLoginLabel(state.driveAuthorized ? "Google conectado" : "Conectar Google Drive");
+        logoutButton.textContent = "Cerrar sesión";
         logoutButton.hidden = false;
       } else {
         accountStatus.textContent = "Conecta tu cuenta para guardar el avance.";
