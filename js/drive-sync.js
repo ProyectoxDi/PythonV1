@@ -1,0 +1,281 @@
+/* ==========================================================
+   PYTHONV1 - GOOGLE DRIVE PROGRESS SYNC
+   Solo crea/lee/actualiza el archivo de progreso de esta app.
+   No ofrece importación manual de archivos externos.
+   ========================================================== */
+window.ACADEMIA = window.ACADEMIA || {};
+
+window.ACADEMIA.DRIVE_SYNC = (function () {
+  "use strict";
+
+  const API = "https://www.googleapis.com/drive/v3";
+  const UPLOAD = "https://www.googleapis.com/upload/drive/v3";
+  const FOLDER_NAME = "PythonAppDataFolder";
+  const FILE_NAME = "PythonApp_Progreso.json";
+  const MIME_FOLDER = "application/vnd.google-apps.folder";
+  const MIME_JSON = "application/json";
+
+  let token = null;
+  let folderId = null;
+  let fileId = null;
+  let connected = false;
+  let syncTimer = null;
+  let syncing = false;
+  let lastLocalUpdatedAt = null;
+  let lastRemoteModifiedTime = null;
+  let status = "disconnected";
+  let statusMessage = "Inicia sesión con Google para sincronizar tu avance.";
+
+  function setStatus(nextStatus, message) {
+    status = nextStatus;
+    statusMessage = message || "";
+    document.dispatchEvent(new CustomEvent("pythonapp:sync-status", {
+      detail: { status, message: statusMessage }
+    }));
+  }
+
+  function isConnected() {
+    return connected && Boolean(token && folderId && fileId);
+  }
+
+  async function request(url, options) {
+    if (!token) throw new Error("La autorización de Google Drive no está disponible.");
+    const response = await fetch(url, Object.assign({}, options || {}, {
+      headers: Object.assign({
+        Authorization: "Bearer " + token
+      }, options && options.headers ? options.headers : {})
+    }));
+
+    if (!response.ok) {
+      let detail = "";
+      try {
+        const body = await response.json();
+        detail = body.error && body.error.message ? body.error.message : "";
+      } catch (_) {}
+      if (response.status === 401) {
+        connected = false;
+        setStatus("reauthorize", "La autorización de Drive venció. Vuelve a conectar tu cuenta.");
+      }
+      throw new Error(detail || ("Google Drive respondió con HTTP " + response.status));
+    }
+    return response;
+  }
+
+  async function listFiles(query) {
+    const url = API + "/files?q=" + encodeURIComponent(query) +
+      "&spaces=drive&pageSize=20&fields=files(id,name,mimeType,modifiedTime,webViewLink)";
+    const response = await request(url);
+    const data = await response.json();
+    return Array.isArray(data.files) ? data.files : [];
+  }
+
+  async function createFolder() {
+    const response = await request(API + "/files?fields=id,name", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: FOLDER_NAME, mimeType: MIME_FOLDER })
+    });
+    return response.json();
+  }
+
+  async function createProgressFile() {
+    const response = await request(API + "/files?fields=id,name,modifiedTime,webViewLink", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: FILE_NAME,
+        mimeType: MIME_JSON,
+        parents: [folderId],
+        description: "Progreso académico de PythonV1. Archivo de datos administrado automáticamente."
+      })
+    });
+    return response.json();
+  }
+
+  async function uploadContent(content, create) {
+    const url = UPLOAD + "/files/" + encodeURIComponent(fileId) + "?uploadType=media";
+    const response = await request(url, {
+      method: "PATCH",
+      headers: { "Content-Type": MIME_JSON },
+      body: content
+    });
+    return response.json();
+  }
+
+  async function downloadContent() {
+    const response = await request(API + "/files/" + encodeURIComponent(fileId) + "?alt=media");
+    return response.text();
+  }
+
+  async function getFileMetadata() {
+    const response = await request(API + "/files/" + encodeURIComponent(fileId) +
+      "?fields=id,name,modifiedTime,webViewLink,mimeType");
+    return response.json();
+  }
+
+  async function ensureDriveStructure() {
+    const folders = await listFiles(
+      "name = '" + FOLDER_NAME + "' and mimeType = '" + MIME_FOLDER + "' and trashed = false"
+    );
+    const folder = folders.find(item => item.mimeType === MIME_FOLDER) || await createFolder();
+    folderId = folder.id;
+
+    const files = await listFiles(
+      "name = '" + FILE_NAME + "' and '" + folderId + "' in parents and trashed = false"
+    );
+    const file = files.find(item => item.mimeType === MIME_JSON) || await createProgressFile();
+    fileId = file.id;
+    lastRemoteModifiedTime = file.modifiedTime || null;
+  }
+
+  function getLocalProgress() {
+    const progress = window.ACADEMIA.PROGRESS;
+    if (!progress || typeof progress.exportCurrentStudent !== "function") {
+      throw new Error("El módulo de progreso no está disponible.");
+    }
+    return progress.exportCurrentStudent();
+  }
+
+  function importRemoteProgress(raw) {
+    if (typeof raw !== "string" || raw.length > 2 * 1024 * 1024) {
+      throw new Error("El archivo remoto supera el tamaño permitido.");
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch (_) {
+      throw new Error("El archivo de progreso de Drive no contiene JSON válido.");
+    }
+
+    const progress = window.ACADEMIA.PROGRESS;
+    if (!progress || typeof progress.validateStudentPayload !== "function" ||
+        typeof progress.importCurrentStudent !== "function") {
+      throw new Error("No está disponible el validador de progreso.");
+    }
+
+    progress.validateStudentPayload(parsed);
+    return parsed;
+  }
+
+  async function connect(accessToken) {
+    token = accessToken;
+    connected = false;
+    setStatus("connecting", "Conectando con Google Drive...");
+
+    try {
+      await ensureDriveStructure();
+      const local = getLocalProgress();
+      const rawRemote = await downloadContent();
+      let remote = null;
+
+      if (rawRemote && rawRemote.trim()) {
+        remote = importRemoteProgress(rawRemote);
+      }
+
+      if (!remote) {
+        await uploadContent(JSON.stringify(local), false);
+      } else {
+        const localDate = Date.parse(local.student.updatedAt) || 0;
+        const remoteDate = Date.parse(remote.student.updatedAt) || 0;
+
+        if (remoteDate > localDate) {
+          window.ACADEMIA.PROGRESS.importCurrentStudent(remote);
+        } else if (localDate > remoteDate) {
+          await uploadContent(JSON.stringify(local), false);
+        }
+      }
+
+      const metadata = await getFileMetadata();
+      lastRemoteModifiedTime = metadata.modifiedTime || lastRemoteModifiedTime;
+      lastLocalUpdatedAt = window.ACADEMIA.PROGRESS.exportCurrentStudent().student.updatedAt;
+      connected = true;
+      setStatus("synced", "Tu avance está sincronizado con Google Drive.");
+      return true;
+    } catch (error) {
+      connected = false;
+      setStatus("error", error.message || "No fue posible sincronizar el progreso.");
+      throw error;
+    }
+  }
+
+  function scheduleSync() {
+    if (!isConnected()) return;
+    if (syncTimer) clearTimeout(syncTimer);
+    syncTimer = setTimeout(function () {
+      syncTimer = null;
+      syncNow().catch(error => {
+        console.warn("No se pudo sincronizar el progreso con Drive.", error);
+      });
+    }, 3000);
+  }
+
+  async function syncNow() {
+    if (!isConnected() || syncing) return false;
+    syncing = true;
+    setStatus("saving", "Guardando tu avance en Google Drive...");
+
+    try {
+      const local = getLocalProgress();
+      const metadata = await getFileMetadata();
+      const remoteChanged = Boolean(
+        lastRemoteModifiedTime &&
+        metadata.modifiedTime &&
+        metadata.modifiedTime !== lastRemoteModifiedTime
+      );
+      const localChanged = Boolean(
+        lastLocalUpdatedAt &&
+        local.student.updatedAt !== lastLocalUpdatedAt
+      );
+
+      if (remoteChanged && localChanged) {
+        // No sobrescribir silenciosamente cambios hechos desde otro dispositivo.
+        setStatus("conflict", "Hay cambios recientes desde otro dispositivo. Se conservó la copia local para evitar sobrescribir datos.");
+        return false;
+      }
+
+      if (remoteChanged && !localChanged) {
+        const remote = importRemoteProgress(await downloadContent());
+        window.ACADEMIA.PROGRESS.importCurrentStudent(remote);
+      } else {
+        await uploadContent(JSON.stringify(local), false);
+      }
+
+      const refreshed = await getFileMetadata();
+      lastRemoteModifiedTime = refreshed.modifiedTime || lastRemoteModifiedTime;
+      lastLocalUpdatedAt = window.ACADEMIA.PROGRESS.exportCurrentStudent().student.updatedAt;
+      setStatus("synced", "Tu avance está sincronizado con Google Drive.");
+      return true;
+    } catch (error) {
+      setStatus("error", error.message || "No fue posible guardar el progreso.");
+      throw error;
+    } finally {
+      syncing = false;
+    }
+  }
+
+  function disconnect() {
+    if (syncTimer) clearTimeout(syncTimer);
+    syncTimer = null;
+    token = null;
+    folderId = null;
+    fileId = null;
+    connected = false;
+    syncing = false;
+    lastLocalUpdatedAt = null;
+    lastRemoteModifiedTime = null;
+    setStatus("disconnected", "Inicia sesión con Google para sincronizar tu avance.");
+  }
+
+  function getStatus() {
+    return { status, message: statusMessage, connected };
+  }
+
+  return {
+    connect,
+    disconnect,
+    scheduleSync,
+    syncNow,
+    isConnected,
+    getStatus
+  };
+})();
