@@ -275,6 +275,19 @@ window.ACADEMIA.DRIVE_SYNC = (function () {
     return { status, message: statusMessage, connected };
   }
 
+  window.addEventListener("offline", function () {
+    if (isConnected()) {
+      setStatus("offline", "Sin conexión. Tu avance permanece guardado localmente.");
+    }
+  });
+
+  window.addEventListener("online", function () {
+    if (isConnected()) {
+      setStatus("saving", "Conexión recuperada. Sincronizando tu avance...");
+      scheduleSync();
+    }
+  });
+
   return {
     connect,
     disconnect,
