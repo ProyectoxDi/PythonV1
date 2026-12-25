@@ -2321,9 +2321,9 @@ button.challenge-progress-step {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 42px;
-  width: 42px;
-  height: 42px;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
   padding: 0;
   border: 1px solid rgba(255, 255, 255, 0.24);
   border-radius: 10px;
@@ -2372,5 +2372,5 @@ button.challenge-progress-step {
   transform: translate(-50%, 0);
 }
 @media (max-width: 600px) {
-  .header-back-button { flex-basis: 40px; width: 40px; height: 40px; }
+  .header-back-button { flex-basis: 38px; width: 38px; height: 38px; }
 }
