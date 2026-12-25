@@ -163,6 +163,14 @@ window.ACADEMIA.DRIVE_SYNC = (function () {
     return parsed;
   }
 
+  function applyRemoteProgress(payload) {
+    const progress = window.ACADEMIA.PROGRESS;
+    if (!progress || typeof progress.importCurrentStudent !== "function" ||
+        progress.importCurrentStudent(payload) !== true) {
+      throw new Error("El progreso remoto se recibió, pero no pudo guardarse en este dispositivo.");
+    }
+  }
+
   async function connect(accessToken) {
     token = accessToken;
     connected = false;
@@ -187,13 +195,13 @@ window.ACADEMIA.DRIVE_SYNC = (function () {
       } else if (!hasLocalProgress) {
         // En un dispositivo nuevo, el progreso remoto siempre prevalece
         // sobre el registro vacío creado para preparar la sincronización.
-        window.ACADEMIA.PROGRESS.importCurrentStudent(remote);
+        applyRemoteProgress(remote);
       } else {
         const localDate = Date.parse(local.student.updatedAt) || 0;
         const remoteDate = Date.parse(remote.student.updatedAt) || 0;
 
         if (remoteDate > localDate) {
-          window.ACADEMIA.PROGRESS.importCurrentStudent(remote);
+          applyRemoteProgress(remote);
         } else if (localDate > remoteDate) {
           await uploadContent(JSON.stringify(local), false);
         }
