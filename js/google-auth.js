@@ -10,9 +10,11 @@ window.ACADEMIA.AUTH = (function () {
   const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
   let auth = null;
   let currentUser = null;
+  let activeUid = null;
   let accessToken = null;
   let tokenExpiresAt = 0;
   let initialized = false;
+  let persistenceReady = Promise.resolve();
   const listeners = new Set();
 
   function notify() {
@@ -46,16 +48,18 @@ window.ACADEMIA.AUTH = (function () {
       }
 
       auth = firebase.auth();
-      auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+      persistenceReady = auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
 
       auth.onAuthStateChanged(user => {
+        const nextUid = user && user.uid ? user.uid : null;
+        if (nextUid !== activeUid) {
+          activeUid = nextUid;
+          accessToken = null;
+          tokenExpiresAt = 0;
+          const drive = window.ACADEMIA.DRIVE_SYNC;
+          if (drive && typeof drive.disconnect === "function") drive.disconnect();
+        }
         currentUser = user || null;
-        // La sesión Firebase puede persistir, pero el token OAuth de Drive
-        // no se conserva en almacenamiento local ni se reutiliza tras recargar.
-        accessToken = null;
-        tokenExpiresAt = 0;
-        const drive = window.ACADEMIA.DRIVE_SYNC;
-        if (drive && typeof drive.disconnect === "function") drive.disconnect();
         notify();
       });
 
@@ -82,6 +86,7 @@ window.ACADEMIA.AUTH = (function () {
     if (!initialize() || !auth) {
       throw new Error("El servicio de inicio de sesión no está disponible.");
     }
+    await persistenceReady;
 
     const provider = new firebase.auth.GoogleAuthProvider();
     provider.addScope(DRIVE_SCOPE);
@@ -100,6 +105,7 @@ window.ACADEMIA.AUTH = (function () {
     }
 
     currentUser = result.user || auth.currentUser;
+    activeUid = currentUser && currentUser.uid ? currentUser.uid : null;
     accessToken = credential.accessToken;
     tokenExpiresAt = Date.now() + (50 * 60 * 1000);
 
@@ -121,6 +127,7 @@ window.ACADEMIA.AUTH = (function () {
     tokenExpiresAt = 0;
     await auth.signOut();
     currentUser = null;
+    activeUid = null;
     notify();
   }
 
