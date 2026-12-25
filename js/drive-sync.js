@@ -169,6 +169,10 @@ window.ACADEMIA.DRIVE_SYNC = (function () {
 
     try {
       await ensureDriveStructure();
+      const progress = window.ACADEMIA.PROGRESS;
+      const hasLocalProgress = typeof progress.hasCurrentStudent === "function"
+        ? progress.hasCurrentStudent()
+        : false;
       const local = getLocalProgress();
       const rawRemote = await downloadContent();
       let remote = null;
@@ -179,6 +183,10 @@ window.ACADEMIA.DRIVE_SYNC = (function () {
 
       if (!remote) {
         await uploadContent(JSON.stringify(local), false);
+      } else if (!hasLocalProgress) {
+        // En un dispositivo nuevo, el progreso remoto siempre prevalece
+        // sobre el registro vacío creado para preparar la sincronización.
+        window.ACADEMIA.PROGRESS.importCurrentStudent(remote);
       } else {
         const localDate = Date.parse(local.student.updatedAt) || 0;
         const remoteDate = Date.parse(remote.student.updatedAt) || 0;
