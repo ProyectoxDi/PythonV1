@@ -1,0 +1,74 @@
+/* Modo día/noche: variables y superficies principales. */
+:root { color-scheme: light; }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-background: #0b1220;
+  --color-surface: #151f30;
+  --color-dark: #080f1d;
+  --color-dark-soft: #111d30;
+  --color-text: #e5edf7;
+  --color-text-secondary: #a5b4c7;
+  --color-text-light: #f8fafc;
+  --color-border: #2b3a50;
+  --shadow-small: 0 2px 8px rgba(0,0,0,.22);
+  --shadow-medium: 0 8px 24px rgba(0,0,0,.3);
+}
+html, body, #app { min-height: 100%; }
+.theme-toggle-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 30px; padding: 5px 10px; border: 1px solid rgba(148,163,184,.35);
+  border-radius: 8px; background: transparent; color: inherit; font-size: 12px;
+  font-weight: 650; white-space: nowrap; cursor: pointer;
+  transition: background .2s ease, border-color .2s ease;
+}
+.theme-toggle-button:hover { background: rgba(148,163,184,.14); border-color: rgba(148,163,184,.65); }
+:root[data-theme="dark"] .main-content,
+:root[data-theme="dark"] .main-footer { color: var(--color-text); }
+:root[data-theme="dark"] .card,
+:root[data-theme="dark"] .feature-card,
+:root[data-theme="dark"] .topic-card,
+:root[data-theme="dark"] .level-card,
+:root[data-theme="dark"] .editor-panel,
+:root[data-theme="dark"] .editor-toolbar,
+:root[data-theme="dark"] .editor-challenge-card,
+:root[data-theme="dark"] .level-introduction,
+:root[data-theme="dark"] .catalog-toolbar,
+:root[data-theme="dark"] .challenge-card,
+:root[data-theme="dark"] .editor-status {
+  background-color: var(--color-surface); color: var(--color-text); border-color: var(--color-border);
+}
+:root[data-theme="dark"] .hero-description,
+:root[data-theme="dark"] .feature-card p,
+:root[data-theme="dark"] .page-heading p,
+:root[data-theme="dark"] .editor-heading p,
+:root[data-theme="dark"] .editor-challenge-statement,
+:root[data-theme="dark"] .editor-challenge-instructions,
+:root[data-theme="dark"] .editor-toolbar-info span { color: var(--color-text-secondary); }
+:root[data-theme="dark"] .hero-content h1,
+:root[data-theme="dark"] .section-heading h2,
+:root[data-theme="dark"] .feature-card h3,
+:root[data-theme="dark"] .page-heading h1,
+:root[data-theme="dark"] .editor-heading h1,
+:root[data-theme="dark"] .editor-panel-title,
+:root[data-theme="dark"] .editor-challenge-card h2 { color: var(--color-text); }
+:root[data-theme="dark"] .editor-tool-button,
+:root[data-theme="dark"] .editor-console-clear,
+:root[data-theme="dark"] .filter-button,
+:root[data-theme="dark"] .header-back-button {
+  background-color: #1b293d; color: #dbe7f5; border-color: #35465d;
+}
+:root[data-theme="dark"] .editor-panel-header,
+:root[data-theme="dark"] .editor-blockly-container,
+:root[data-theme="dark"] .editor-blockly-container .blocklySvg { background-color: #111c2c; }
+:root[data-theme="dark"] .editor-blockly-container .blocklyToolboxDiv { background: #172438; border-color: #35465d; }
+:root[data-theme="dark"] .editor-blockly-container .blocklyTreeLabel { color: #dbe7f5; }
+:root[data-theme="dark"] .editor-blockly-container .blocklyFlyout { fill: #1b293d; }
+:root[data-theme="dark"] .editor-toolbar-icon,
+:root[data-theme="dark"] .editor-challenge-icon { background: #243650; }
+:root[data-theme="dark"] .editor-python-label { background: #203553; color: #93c5fd; }
+:root[data-theme="dark"] .category-filters .filter-button.active { background: var(--color-primary); color: white; }
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] textarea,
+:root[data-theme="dark"] select { background-color: #111c2c; color: var(--color-text); border-color: var(--color-border); }
+:root[data-theme="dark"] .main-footer { border-color: var(--color-border); }
+@media (max-width: 720px) { .theme-toggle-button { min-height: 30px; } }
