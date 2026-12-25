@@ -751,6 +751,7 @@ window.ACADEMIA.ACADEMY = {
     const renderState = (state) => {
       if (accountStatus) accountStatus.textContent = state.authenticated ? "Cuenta Google conectada" : "Google no conectado";
       if (loginLabel) loginLabel.textContent = state.authenticated ? (state.driveAuthorized ? "Google conectado" : "Conectar Google Drive") : "Continuar con Google";
+      logoutButton.textContent = "Cerrar sesión";
       logoutButton.hidden = !state.authenticated;
     };
     this._headerAuthUnsubscribe = auth.subscribe(renderState);
