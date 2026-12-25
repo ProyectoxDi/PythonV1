@@ -30,7 +30,7 @@ window.ACADEMIA.HOME = {
                   <path fill="#FBBC05" d="M10.53 28.59a14.4 14.4 0 0 1 0-9.18l-7.98-6.19a23.9 23.9 0 0 0 0 21.56l7.98-6.19z" transform="translate(0 4)"/>
                   <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.87l-7.65-5.93c-2.13 1.43-4.86 2.27-8.25 2.27-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" transform="translate(0 -4)"/>
                 </svg>
-                <span>Continuar con Google</span>
+                <span class="google-login-label">Continuar con Google</span>
               </button>
               <button class="btn btn-secondary" id="google-logout-button" type="button" hidden>
                 Cambiar cuenta
@@ -111,22 +111,25 @@ window.ACADEMIA.HOME = {
     `;
 
     const loginButton = document.getElementById("google-login-button");
+    const loginLabel = loginButton.querySelector(".google-login-label");
     const logoutButton = document.getElementById("google-logout-button");
     const startButton = document.getElementById("start-button");
     const accountStatus = document.getElementById("account-status");
     const syncStatus = document.getElementById("sync-status");
 
+    function setLoginLabel(value) {
+      if (loginLabel) loginLabel.textContent = value;
+    }
+
     function renderAuthState(state) {
       if (!accountStatus || !loginButton || !logoutButton) return;
       if (state.authenticated) {
         accountStatus.textContent = "Cuenta: " + (state.email || "Google");
-        loginButton.textContent = state.driveAuthorized
-          ? "Google conectado"
-          : "Conectar Google Drive";
+        setLoginLabel(state.driveAuthorized ? "Google conectado" : "Conectar Google Drive");
         logoutButton.hidden = false;
       } else {
         accountStatus.textContent = "Conecta tu cuenta para guardar el avance.";
-        loginButton.textContent = "Continuar con Google";
+        setLoginLabel("Continuar con Google");
         logoutButton.hidden = true;
       }
     }
@@ -144,7 +147,7 @@ window.ACADEMIA.HOME = {
 
     loginButton.addEventListener("click", async function () {
       loginButton.disabled = true;
-      loginButton.textContent = "Conectando...";
+      setLoginLabel("Conectando...");
       try {
         await auth.signIn();
         renderAuthState(auth.getState());
@@ -169,11 +172,17 @@ window.ACADEMIA.HOME = {
     });
 
     startButton.addEventListener("click", async function () {
+      if (startButton.disabled) return;
       startButton.disabled = true;
+      const originalText = startButton.textContent;
+      startButton.textContent = "Preparando tu aprendizaje...";
       try {
         const drive = window.ACADEMIA.DRIVE_SYNC;
         if (!drive || !drive.isConnected()) {
           await auth.signIn();
+        }
+        if (!drive || !drive.isConnected()) {
+          throw new Error("No se pudo establecer la sincronización con Google Drive.");
         }
         window.ACADEMIA.APP.goTopics();
       } catch (error) {
@@ -182,6 +191,8 @@ window.ACADEMIA.HOME = {
         console.error("No fue posible iniciar el aprendizaje con sincronización.", error);
       } finally {
         startButton.disabled = false;
+        startButton.textContent = originalText;
+        renderAuthState(auth.getState());
       }
     });
   }
