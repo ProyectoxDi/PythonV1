@@ -186,28 +186,23 @@ window.ACADEMIA.HOME = {
       }
     });
 
-    startButton.addEventListener("click", async function () {
+    startButton.addEventListener("click", function () {
       if (startButton.disabled) return;
       startButton.disabled = true;
       const originalText = startButton.textContent;
       startButton.textContent = "Preparando tu aprendizaje...";
       try {
-        const drive = window.ACADEMIA.DRIVE_SYNC;
-        if (!drive || !drive.isConnected()) {
-          await auth.signIn();
-        }
-        if (!drive || !drive.isConnected()) {
-          throw new Error("No se pudo establecer la sincronización con Google Drive.");
-        }
+        // El acceso al catálogo y a los ejercicios es libre.
+        // El progreso se conserva localmente y se vincula a Google
+        // solo cuando el estudiante decide iniciar sesión.
         window.ACADEMIA.APP.goTopics();
       } catch (error) {
         accountStatus.textContent = error.message ||
-          "Conecta tu cuenta Google para guardar el progreso.";
-        console.error("No fue posible iniciar el aprendizaje con sincronización.", error);
+          "No fue posible abrir el aprendizaje.";
+        console.error("No fue posible iniciar el aprendizaje.", error);
       } finally {
         startButton.disabled = false;
         startButton.textContent = originalText;
-        renderAuthState(auth.getState());
       }
     });
   }
