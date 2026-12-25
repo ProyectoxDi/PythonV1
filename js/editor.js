@@ -446,7 +446,7 @@ window.ACADEMIA.EDITOR = {
                 </svg>
                 <span class="google-login-label">Continuar con Google</span>
               </button>
-              <button class="btn btn-secondary" id="google-logout-button" type="button" hidden>Cambiar cuenta</button>
+              <button class="btn btn-secondary" id="google-logout-button" type="button" hidden>Cerrar sesión</button>
             </div>
           </div>
           ${progressPanelHTML}
