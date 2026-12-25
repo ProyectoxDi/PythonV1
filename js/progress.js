@@ -1,7 +1,7 @@
 /* ==========================================================
    ACADEMIA PYTHON
    PROGRESO DEL ESTUDIANTE
-   Persistencia local con adaptador de identidad intercambiable.
+   Persistencia local + identidad autenticada + formato seguro.
    ========================================================== */
 
 window.ACADEMIA = window.ACADEMIA || {};
@@ -11,14 +11,29 @@ window.ACADEMIA.PROGRESS = (function () {
 
   const STORAGE_KEY = "academia-python.progress.v1";
   const SCHEMA_VERSION = 1;
+  const EXPORT_FORMAT = "pythonapp-progress";
+  const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
+  const MAX_CHALLENGES = 1000;
+  const MAX_HISTORY = 10000;
+  const MAX_ATTEMPTS_PER_CHALLENGE = 500;
+  const MAX_CODE_LENGTH = 50000;
+  const MAX_ERROR_LENGTH = 2000;
 
-  /*
-   * La identidad se mantiene detrás de este adaptador.
-   * En una futura integración institucional solo será necesario
-   * sustituir getStudentId() por el identificador autenticado.
-   */
   const identityProvider = {
     getStudentId: function () {
+      const auth = window.ACADEMIA.AUTH;
+      const uid = auth && typeof auth.getUid === "function"
+        ? auth.getUid()
+        : null;
+
+      // La identidad autenticada de Firebase es la clave estable.
+      // No se utiliza el correo como identificador ni se migra
+      // automáticamente el progreso local anterior.
+      if (typeof uid === "string" && uid.length > 0) {
+        return "google:" + uid;
+      }
+
+      // Modo local de respaldo mientras no hay sesión autenticada.
       const key = "academia-python.local-student-id";
       let id = null;
 
@@ -45,6 +60,10 @@ window.ACADEMIA.PROGRESS = (function () {
       Math.random().toString(36).slice(2, 12);
   }
 
+  function clone(value) {
+    return JSON.parse(JSON.stringify(value));
+  }
+
   function createEmptyStore() {
     return { schemaVersion: SCHEMA_VERSION, students: {} };
   }
@@ -57,7 +76,8 @@ window.ACADEMIA.PROGRESS = (function () {
       const parsed = JSON.parse(raw);
       if (!parsed || typeof parsed !== "object" ||
           parsed.schemaVersion !== SCHEMA_VERSION ||
-          !parsed.students || typeof parsed.students !== "object") {
+          !parsed.students || typeof parsed.students !== "object" ||
+          Array.isArray(parsed.students)) {
         return createEmptyStore();
       }
       return parsed;
@@ -70,9 +90,20 @@ window.ACADEMIA.PROGRESS = (function () {
   function writeStore(store) {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+
+      // La copia local se escribe primero. La sincronización remota
+      // nunca debe bloquear el registro de un intento o resultado.
+      const drive = window.ACADEMIA.DRIVE_SYNC;
+      if (drive && typeof drive.scheduleSync === "function" &&
+          typeof drive.isConnected === "function" && drive.isConnected()) {
+        drive.scheduleSync();
+      }
       return true;
     } catch (error) {
-      console.error("No se pudo guardar el progreso. Comprueba el espacio disponible del navegador.", error);
+      console.error(
+        "No se pudo guardar el progreso. Comprueba el espacio disponible del navegador.",
+        error
+      );
       return false;
     }
   }
@@ -120,7 +151,7 @@ window.ACADEMIA.PROGRESS = (function () {
     const store = readStore();
     const student = getStudent(store);
     const record = student.challenges[challengeKey(topicId, challengeId)];
-    return record ? JSON.parse(JSON.stringify(record)) : {
+    return record ? clone(record) : {
       topicId: Number(topicId),
       challengeId: Number(challengeId),
       attempts: [],
@@ -135,11 +166,17 @@ window.ACADEMIA.PROGRESS = (function () {
     const record = getRecord(topicId, challengeId);
     const attempts = record.attempts.length;
     if (record.passed) {
-      return { state: attempts <= 3 ? "solved" : "solved-after-retries",
-        color: attempts <= 3 ? "green" : "yellow", attempts: attempts };
+      return {
+        state: attempts <= 3 ? "solved" : "solved-after-retries",
+        color: attempts <= 3 ? "green" : "yellow",
+        attempts: attempts
+      };
     }
-    return { state: attempts > 0 ? "pending" : "not-started",
-      color: attempts > 0 ? "red" : "gray", attempts: attempts };
+    return {
+      state: attempts > 0 ? "pending" : "not-started",
+      color: attempts > 0 ? "red" : "gray",
+      attempts: attempts
+    };
   }
 
   function startAttempt(topicId, levelId, challengeId, code) {
@@ -158,7 +195,7 @@ window.ACADEMIA.PROGRESS = (function () {
       evaluationStatus: "pending",
       passed: false,
       error: null,
-      code: String(code || "")
+      code: String(code || "").slice(0, MAX_CODE_LENGTH)
     };
     record.attempts.push(attempt);
     record.lastAttemptAt = attempt.startedAt;
@@ -203,7 +240,7 @@ window.ACADEMIA.PROGRESS = (function () {
     found.executionStatus = data.executionStatus || "unknown";
     found.evaluationStatus = data.evaluationStatus || "unavailable";
     found.passed = data.passed === true;
-    found.error = data.error ? String(data.error) : null;
+    found.error = data.error ? String(data.error).slice(0, MAX_ERROR_LENGTH) : null;
 
     if (found.passed) {
       recordFound.passed = true;
@@ -251,7 +288,160 @@ window.ACADEMIA.PROGRESS = (function () {
   function getHistory() {
     const store = readStore();
     const student = getStudent(store);
-    return JSON.parse(JSON.stringify(student.history));
+    return clone(student.history);
+  }
+
+  function exportCurrentStudent() {
+    const store = readStore();
+    const student = getStudent(store);
+    return {
+      format: EXPORT_FORMAT,
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      student: clone(student)
+    };
+  }
+
+  function isValidDateOrNull(value) {
+    return value === null ||
+      (typeof value === "string" && value.length <= 40 &&
+       !Number.isNaN(Date.parse(value)));
+  }
+
+  function validateAttempt(attempt) {
+    if (!attempt || typeof attempt !== "object" || Array.isArray(attempt)) return false;
+    if (typeof attempt.id !== "string" || attempt.id.length > 100) return false;
+    if (!Number.isSafeInteger(attempt.topicId) || attempt.topicId < 1) return false;
+    if (!Number.isSafeInteger(attempt.levelId) || attempt.levelId < 1) return false;
+    if (!Number.isSafeInteger(attempt.challengeId) || attempt.challengeId < 1) return false;
+    if (!Number.isSafeInteger(attempt.attemptNumber) || attempt.attemptNumber < 1) return false;
+    if (!isValidDateOrNull(attempt.startedAt) || !isValidDateOrNull(attempt.completedAt)) return false;
+    if (typeof attempt.code !== "string" || attempt.code.length > MAX_CODE_LENGTH) return false;
+    if (attempt.error !== null && typeof attempt.error !== "string") return false;
+    if (attempt.error && attempt.error.length > MAX_ERROR_LENGTH) return false;
+    if (typeof attempt.passed !== "boolean") return false;
+    return true;
+  }
+
+  function validateStudentPayload(payload) {
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      throw new Error("El archivo no contiene un objeto de progreso válido.");
+    }
+    const raw = JSON.stringify(payload);
+    if (new Blob([raw]).size > MAX_IMPORT_BYTES) {
+      throw new Error("El archivo de progreso supera el tamaño permitido.");
+    }
+    if (payload.format !== EXPORT_FORMAT || payload.version !== 1) {
+      throw new Error("El formato o la versión del archivo no son compatibles.");
+    }
+
+    const student = payload.student;
+    if (!student || typeof student !== "object" || Array.isArray(student) ||
+        !student.challenges || typeof student.challenges !== "object" ||
+        Array.isArray(student.challenges) || !Array.isArray(student.history)) {
+      throw new Error("La estructura del progreso está incompleta.");
+    }
+
+    const challengeKeys = Object.keys(student.challenges);
+    if (challengeKeys.length > MAX_CHALLENGES || student.history.length > MAX_HISTORY) {
+      throw new Error("El archivo contiene demasiados registros.");
+    }
+
+    challengeKeys.forEach(function (key) {
+      if (!/^\d{1,4}:\d{1,4}$/.test(key)) {
+        throw new Error("El archivo contiene un identificador de reto no válido.");
+      }
+      const record = student.challenges[key];
+      if (!record || typeof record !== "object" || Array.isArray(record) ||
+          !Array.isArray(record.attempts) ||
+          record.attempts.length > MAX_ATTEMPTS_PER_CHALLENGE ||
+          typeof record.passed !== "boolean" ||
+          typeof record.abandoned !== "boolean") {
+        throw new Error("Se encontró un registro de reto no válido.");
+      }
+      record.attempts.forEach(function (attempt) {
+        if (!validateAttempt(attempt)) {
+          throw new Error("Se encontró un intento con datos no válidos.");
+        }
+      });
+    });
+
+    student.history.forEach(function (item) {
+      if (!item || typeof item !== "object" || Array.isArray(item) ||
+          typeof item.attemptId !== "string" || item.attemptId.length > 100 ||
+          !Number.isSafeInteger(item.topicId) ||
+          !Number.isSafeInteger(item.levelId) ||
+          !Number.isSafeInteger(item.challengeId) ||
+          typeof item.passed !== "boolean") {
+        throw new Error("El historial contiene un registro no válido.");
+      }
+    });
+
+    if (!isValidDateOrNull(student.createdAt) ||
+        !isValidDateOrNull(student.updatedAt)) {
+      throw new Error("Las fechas del archivo no son válidas.");
+    }
+    return true;
+  }
+
+  function importCurrentStudent(payload) {
+    // Importación de datos únicamente: nunca se evalúa ni ejecuta
+    // ningún campo del JSON como JavaScript, HTML o código Python.
+    validateStudentPayload(payload);
+
+    const store = readStore();
+    const currentId = identityProvider.getStudentId();
+    const incoming = clone(payload.student);
+
+    // Se reconstruye el registro con una lista blanca de propiedades.
+    const safeStudent = {
+      studentId: currentId,
+      createdAt: incoming.createdAt,
+      updatedAt: incoming.updatedAt,
+      challenges: {},
+      history: incoming.history.map(item => ({
+        attemptId: item.attemptId,
+        topicId: item.topicId,
+        levelId: item.levelId,
+        challengeId: item.challengeId,
+        attemptNumber: Number(item.attemptNumber) || 1,
+        startedAt: item.startedAt,
+        completedAt: item.completedAt || null,
+        executionStatus: String(item.executionStatus || "unknown").slice(0, 40),
+        evaluationStatus: String(item.evaluationStatus || "unavailable").slice(0, 40),
+        passed: item.passed,
+        error: typeof item.error === "string" ? item.error.slice(0, MAX_ERROR_LENGTH) : null
+      }))
+    };
+
+    Object.keys(incoming.challenges).forEach(function (key) {
+      const record = incoming.challenges[key];
+      safeStudent.challenges[key] = {
+        topicId: Number(record.topicId),
+        challengeId: Number(record.challengeId),
+        attempts: record.attempts.map(attempt => ({
+          id: attempt.id,
+          topicId: attempt.topicId,
+          levelId: attempt.levelId,
+          challengeId: attempt.challengeId,
+          attemptNumber: attempt.attemptNumber,
+          startedAt: attempt.startedAt,
+          completedAt: attempt.completedAt || null,
+          executionStatus: String(attempt.executionStatus || "unknown").slice(0, 40),
+          evaluationStatus: String(attempt.evaluationStatus || "unavailable").slice(0, 40),
+          passed: attempt.passed,
+          error: typeof attempt.error === "string" ? attempt.error.slice(0, MAX_ERROR_LENGTH) : null,
+          code: attempt.code
+        })),
+        passed: record.passed,
+        abandoned: record.abandoned,
+        firstPassedAt: record.firstPassedAt || null,
+        lastAttemptAt: record.lastAttemptAt || null
+      };
+    });
+
+    store.students[currentId] = safeStudent;
+    return writeStore(store);
   }
 
   return {
@@ -262,6 +452,9 @@ window.ACADEMIA.PROGRESS = (function () {
     completeAttempt: completeAttempt,
     markAbandoned: markAbandoned,
     getTopicSummary: getTopicSummary,
-    getHistory: getHistory
+    getHistory: getHistory,
+    exportCurrentStudent: exportCurrentStudent,
+    importCurrentStudent: importCurrentStudent,
+    validateStudentPayload: validateStudentPayload
   };
 })();
