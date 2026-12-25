@@ -293,12 +293,25 @@ window.ACADEMIA.PROGRESS = (function () {
 
   function exportCurrentStudent() {
     const store = readStore();
-    const student = getStudent(store);
+    const student = clone(getStudent(store));
+
+    // El archivo de Drive contiene progreso, no código del estudiante,
+    // mensajes de error ni contenido que pueda interpretarse como programa.
+    Object.keys(student.challenges).forEach(function (key) {
+      student.challenges[key].attempts.forEach(function (attempt) {
+        delete attempt.code;
+        delete attempt.error;
+      });
+    });
+    student.history.forEach(function (item) {
+      delete item.error;
+    });
+
     return {
       format: EXPORT_FORMAT,
       version: 1,
       exportedAt: new Date().toISOString(),
-      student: clone(student)
+      student: student
     };
   }
 
@@ -316,9 +329,11 @@ window.ACADEMIA.PROGRESS = (function () {
     if (!Number.isSafeInteger(attempt.challengeId) || attempt.challengeId < 1) return false;
     if (!Number.isSafeInteger(attempt.attemptNumber) || attempt.attemptNumber < 1) return false;
     if (!isValidDateOrNull(attempt.startedAt) || !isValidDateOrNull(attempt.completedAt)) return false;
-    if (typeof attempt.code !== "string" || attempt.code.length > MAX_CODE_LENGTH) return false;
-    if (attempt.error !== null && typeof attempt.error !== "string") return false;
-    if (attempt.error && attempt.error.length > MAX_ERROR_LENGTH) return false;
+    // El archivo remoto no debe transportar código fuente ni errores.
+    if (Object.prototype.hasOwnProperty.call(attempt, "code") ||
+        Object.prototype.hasOwnProperty.call(attempt, "error")) return false;
+    if (typeof attempt.executionStatus !== "string" || attempt.executionStatus.length > 40) return false;
+    if (typeof attempt.evaluationStatus !== "string" || attempt.evaluationStatus.length > 40) return false;
     if (typeof attempt.passed !== "boolean") return false;
     return true;
   }
@@ -353,10 +368,14 @@ window.ACADEMIA.PROGRESS = (function () {
       }
       const record = student.challenges[key];
       if (!record || typeof record !== "object" || Array.isArray(record) ||
+          !Number.isSafeInteger(record.topicId) || record.topicId < 1 ||
+          !Number.isSafeInteger(record.challengeId) || record.challengeId < 1 ||
           !Array.isArray(record.attempts) ||
           record.attempts.length > MAX_ATTEMPTS_PER_CHALLENGE ||
           typeof record.passed !== "boolean" ||
-          typeof record.abandoned !== "boolean") {
+          typeof record.abandoned !== "boolean" ||
+          !isValidDateOrNull(record.firstPassedAt) ||
+          !isValidDateOrNull(record.lastAttemptAt)) {
         throw new Error("Se encontró un registro de reto no válido.");
       }
       record.attempts.forEach(function (attempt) {
@@ -372,7 +391,14 @@ window.ACADEMIA.PROGRESS = (function () {
           !Number.isSafeInteger(item.topicId) ||
           !Number.isSafeInteger(item.levelId) ||
           !Number.isSafeInteger(item.challengeId) ||
-          typeof item.passed !== "boolean") {
+          !Number.isSafeInteger(item.attemptNumber) ||
+          !isValidDateOrNull(item.startedAt) ||
+          !isValidDateOrNull(item.completedAt) ||
+          typeof item.executionStatus !== "string" || item.executionStatus.length > 40 ||
+          typeof item.evaluationStatus !== "string" || item.evaluationStatus.length > 40 ||
+          typeof item.passed !== "boolean" ||
+          Object.prototype.hasOwnProperty.call(item, "error") ||
+          Object.prototype.hasOwnProperty.call(item, "code")) {
         throw new Error("El historial contiene un registro no válido.");
       }
     });
@@ -410,7 +436,7 @@ window.ACADEMIA.PROGRESS = (function () {
         executionStatus: String(item.executionStatus || "unknown").slice(0, 40),
         evaluationStatus: String(item.evaluationStatus || "unavailable").slice(0, 40),
         passed: item.passed,
-        error: typeof item.error === "string" ? item.error.slice(0, MAX_ERROR_LENGTH) : null
+        error: null
       }))
     };
 
@@ -430,8 +456,8 @@ window.ACADEMIA.PROGRESS = (function () {
           executionStatus: String(attempt.executionStatus || "unknown").slice(0, 40),
           evaluationStatus: String(attempt.evaluationStatus || "unavailable").slice(0, 40),
           passed: attempt.passed,
-          error: typeof attempt.error === "string" ? attempt.error.slice(0, MAX_ERROR_LENGTH) : null,
-          code: attempt.code
+          error: null,
+          code: ""
         })),
         passed: record.passed,
         abandoned: record.abandoned,
