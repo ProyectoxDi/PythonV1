@@ -1,0 +1,26 @@
+/* ==========================================================
+   ACADEMIA PYTHON
+   PUNTO DE ENTRADA
+   ========================================================== */
+
+document.addEventListener(
+  "DOMContentLoaded",
+  function () {
+
+    if (
+      window.ACADEMIA &&
+      window.ACADEMIA.APP
+    ) {
+
+      window.ACADEMIA.APP.initialize();
+
+    } else {
+
+      console.error(
+        "No se pudieron cargar los módulos de Academia Python."
+      );
+
+    }
+
+  }
+);

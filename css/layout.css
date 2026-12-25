@@ -1,0 +1,208 @@
+
+/* ==========================================================
+   ACADEMIA PYTHON
+   DISTRIBUCIÓN GENERAL
+   ========================================================== */
+
+
+/* ==========================================================
+   CONTENEDOR
+   ========================================================== */
+
+.app-container {
+
+  width: 100%;
+
+  min-height: 100vh;
+
+  display: flex;
+
+  flex-direction: column;
+
+}
+
+
+/* ==========================================================
+   CABECERA
+   ========================================================== */
+
+.main-header {
+
+  width: 100%;
+
+  min-height: var(--header-height);
+
+  background: var(--color-dark);
+
+  color: var(--color-text-light);
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  padding: 0 2.5%;
+
+}
+
+
+.header-content {
+
+  width: 100%;
+
+  max-width: var(--container-width);
+
+  margin: 0 auto;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  gap: 20px;
+
+}
+
+
+/* ==========================================================
+   CONTENIDO GENERAL
+   ========================================================== */
+
+.main-content {
+
+  width: 100%;
+
+  max-width: var(--container-width);
+
+  margin: 0 auto;
+
+  padding: 40px 24px;
+
+  flex: 1;
+
+}
+
+
+/* ==========================================================
+   CONTENIDO AMPLIADO PARA EL EDITOR
+   ========================================================== */
+
+/*
+   Solo se aplica cuando main-content contiene
+   la pantalla del editor.
+
+   Las demás pantallas mantienen su ancho original.
+*/
+
+.main-content:has(.editor-page) {
+
+  width: 100%;
+
+  max-width: none;
+
+  padding: 24px clamp(18px, 2.5vw, 42px);
+
+}
+
+
+/* ==========================================================
+   PIE DE PÁGINA
+   ========================================================== */
+
+.main-footer {
+
+  width: 100%;
+
+  padding: 22px;
+
+  text-align: center;
+
+  color: var(--color-text-secondary);
+
+  font-size: 13px;
+
+  border-top: 1px solid var(--color-border);
+
+}
+
+
+.main-footer p + p {
+
+  margin-top: 4px;
+
+}
+
+
+/* ==========================================================
+   RESPONSIVE
+   ========================================================== */
+
+@media (max-width: 768px) {
+
+  .main-header {
+
+    padding: 0 20px;
+
+  }
+
+
+  .main-content {
+
+    padding: 28px 18px;
+
+  }
+
+
+  .main-content:has(.editor-page) {
+
+    padding: 20px 12px;
+
+  }
+
+}
+
+
+/* Alineación horizontal compartida entre cabecera y contenido de cada pantalla.
+   El catálogo define el margen de referencia: clamp(18px, 3vw, 48px). */
+:root {
+  --page-gutter: clamp(18px, 3vw, 48px);
+}
+
+.main-header {
+  padding-left: var(--page-gutter);
+  padding-right: var(--page-gutter);
+}
+
+.main-header .header-content {
+  max-width: none;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+/* La portada utiliza el mismo margen lateral que el catálogo. */
+.main-content:has(.home-hero) {
+  width: 100%;
+  max-width: none;
+  padding-left: var(--page-gutter);
+  padding-right: var(--page-gutter);
+}
+
+/* El editor conserva su ancho máximo, pero comienza desde el margen común. */
+.main-content:has(.editor-page) {
+  padding-left: var(--page-gutter);
+  padding-right: var(--page-gutter);
+}
+
+.main-content:has(.editor-page) .editor-page {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+@media (max-width: 768px) {
+  .main-header {
+    padding-left: var(--page-gutter);
+    padding-right: var(--page-gutter);
+  }
+}

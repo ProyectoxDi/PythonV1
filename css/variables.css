@@ -1,0 +1,77 @@
+/* ==========================================================
+   ACADEMIA PYTHON
+   VARIABLES GENERALES
+   ========================================================== */
+
+:root {
+
+  /* COLORES PRINCIPALES */
+
+  --color-primary: #2563EB;
+
+  --color-primary-dark: #1D4ED8;
+
+  --color-secondary: #7C3AED;
+
+  --color-success: #16A34A;
+
+  --color-warning: #D97706;
+
+  --color-danger: #DC2626;
+
+
+  /* FONDOS */
+
+  --color-background: #F4F7FB;
+
+  --color-surface: #FFFFFF;
+
+  --color-dark: #14233B;
+
+  --color-dark-soft: #1E3150;
+
+
+  /* TEXTOS */
+
+  --color-text: #172033;
+
+  --color-text-secondary: #64748B;
+
+  --color-text-light: #FFFFFF;
+
+
+  /* BORDES */
+
+  --color-border: #E2E8F0;
+
+
+  /* DIMENSIONES */
+
+  --header-height: 72px;
+
+  --container-width: 1200px;
+
+
+  /* BORDES REDONDEADOS */
+
+  --radius-small: 8px;
+
+  --radius-medium: 14px;
+
+  --radius-large: 22px;
+
+
+  /* SOMBRAS */
+
+  --shadow-small:
+    0 2px 8px rgba(15, 23, 42, 0.05);
+
+  --shadow-medium:
+    0 8px 24px rgba(15, 23, 42, 0.08);
+
+
+  /* TRANSICIONES */
+
+  --transition-fast: 0.2s ease;
+
+}

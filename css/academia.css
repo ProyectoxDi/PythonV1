@@ -1,0 +1,2376 @@
+/* ==========================================================
+   ACADEMIA PYTHON
+   ESTILOS DE LAS PANTALLAS ACADÉMICAS
+   ========================================================== */
+
+
+/* ==========================================================
+   1. PANTALLA DE INICIO
+   ========================================================== */
+
+.home-hero {
+
+  min-height: 430px;
+
+  display: grid;
+
+  grid-template-columns: 1.1fr 0.9fr;
+
+  align-items: center;
+
+  gap: 50px;
+
+  padding: 35px 0 65px;
+
+}
+
+
+.hero-label,
+.section-label {
+
+  display: inline-block;
+
+  color: var(--color-primary);
+
+  font-size: 12px;
+
+  font-weight: 800;
+
+  letter-spacing: 1.5px;
+
+  margin-bottom: 16px;
+
+}
+
+
+.hero-content h1 {
+
+  font-size: clamp(36px, 5vw, 58px);
+
+  line-height: 1.12;
+
+  letter-spacing: -2px;
+
+  font-weight: 900;
+
+  margin-bottom: 22px;
+
+}
+
+
+.hero-content h1 span {
+
+  display: block;
+
+  color: var(--color-primary);
+
+}
+
+
+.hero-description {
+
+  max-width: 540px;
+
+  font-size: 17px;
+
+  color: var(--color-text-secondary);
+
+  line-height: 1.8;
+
+}
+
+
+.hero-actions {
+
+  display: flex;
+
+  flex-wrap: wrap;
+
+  gap: 12px;
+
+  margin-top: 30px;
+
+}
+
+
+.hero-visual {
+
+  display: flex;
+
+  justify-content: center;
+
+  align-items: center;
+
+}
+
+
+.code-card {
+
+  width: 100%;
+
+  max-width: 430px;
+
+  background: var(--color-dark);
+
+  border-radius: 20px;
+
+  overflow: hidden;
+
+  box-shadow: 0 24px 50px rgba(20, 35, 59, 0.22);
+
+  transform: rotate(2deg);
+
+}
+
+
+.code-card-header {
+
+  height: 48px;
+
+  padding: 0 18px;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  color: #CBD5E1;
+
+  background: var(--color-dark-soft);
+
+  font-size: 12px;
+
+}
+
+
+.code-dots {
+
+  display: flex;
+
+  gap: 6px;
+
+}
+
+
+.code-dots span {
+
+  width: 9px;
+
+  height: 9px;
+
+  border-radius: 50%;
+
+  background: #64748B;
+
+}
+
+
+.code-card-body {
+
+  padding: 30px 25px;
+
+  min-height: 220px;
+
+  color: #E2E8F0;
+
+  font-family: Consolas, monospace;
+
+  font-size: 14px;
+
+  line-height: 2.1;
+
+}
+
+
+.code-purple {
+  color: #C4B5FD;
+}
+
+
+.code-green {
+  color: #86EFAC;
+}
+
+
+.code-blue {
+  color: #7DD3FC;
+}
+
+
+.code-result {
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 6px;
+
+  padding: 14px;
+
+  background: rgba(255, 255, 255, 0.07);
+
+  border-radius: 10px;
+
+}
+
+
+.code-result span {
+
+  font-family: Arial, sans-serif;
+
+  font-size: 10px;
+
+  letter-spacing: 1px;
+
+  color: #94A3B8;
+
+}
+
+
+.code-result strong {
+
+  color: #86EFAC;
+
+  font-size: 13px;
+
+}
+
+
+/* CARACTERÍSTICAS */
+
+.home-features {
+
+  padding: 45px 0 65px;
+
+  border-top: 1px solid var(--color-border);
+
+}
+
+
+.section-heading {
+
+  text-align: center;
+
+  max-width: 650px;
+
+  margin: 0 auto 35px;
+
+}
+
+
+.section-heading h2 {
+
+  font-size: clamp(25px, 3vw, 34px);
+
+  letter-spacing: -1px;
+
+  margin-bottom: 12px;
+
+}
+
+
+.section-heading p {
+
+  color: var(--color-text-secondary);
+
+}
+
+
+.features-grid {
+
+  display: grid;
+
+  grid-template-columns: repeat(3, 1fr);
+
+  gap: 22px;
+
+}
+
+
+.feature-card {
+
+  min-height: 210px;
+
+}
+
+
+.feature-icon {
+
+  width: 48px;
+
+  height: 48px;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  font-size: 24px;
+
+  border-radius: 13px;
+
+  margin-bottom: 20px;
+
+}
+
+
+.feature-blue {
+  background: #DBEAFE;
+}
+
+
+.feature-purple {
+  background: #EDE9FE;
+}
+
+
+.feature-green {
+  background: #DCFCE7;
+}
+
+
+.feature-card h3 {
+
+  font-size: 18px;
+
+  margin-bottom: 9px;
+
+}
+
+
+.feature-card p {
+
+  color: var(--color-text-secondary);
+
+  font-size: 14px;
+
+  line-height: 1.7;
+
+}
+
+
+/* INFORMACIÓN CURRICULAR */
+
+.home-progress {
+
+  background: var(--color-dark);
+
+  color: white;
+
+  padding: 35px;
+
+  border-radius: var(--radius-large);
+
+  margin-bottom: 35px;
+
+}
+
+
+.progress-content {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  gap: 30px;
+
+}
+
+
+.home-progress .section-label {
+  color: #93C5FD;
+}
+
+
+.home-progress h2 {
+
+  max-width: 600px;
+
+  font-size: 28px;
+
+  margin-bottom: 12px;
+
+}
+
+
+.home-progress p {
+
+  max-width: 600px;
+
+  color: #CBD5E1;
+
+  line-height: 1.8;
+
+}
+
+
+.progress-number {
+
+  min-width: 125px;
+
+  display: flex;
+
+  flex-direction: column;
+
+  align-items: center;
+
+  justify-content: center;
+
+  padding: 20px;
+
+  border: 1px solid rgba(255, 255, 255, 0.2);
+
+  border-radius: 16px;
+
+}
+
+
+.progress-number strong {
+
+  font-size: 48px;
+
+  line-height: 1;
+
+  color: #93C5FD;
+
+}
+
+
+.progress-number span {
+
+  margin-top: 8px;
+
+  font-size: 11px;
+
+  letter-spacing: 1px;
+
+}
+
+
+/* ==========================================================
+   2. ELEMENTOS GENERALES DE PANTALLAS
+   ========================================================== */
+
+.page-heading {
+
+  padding: 12px 0 30px;
+
+}
+
+
+.page-heading h1 {
+
+  font-size: clamp(30px, 4vw, 42px);
+
+  letter-spacing: -1.2px;
+
+  margin-bottom: 8px;
+
+}
+
+
+.page-heading > p {
+
+  color: var(--color-text-secondary);
+
+  font-size: 15px;
+
+}
+
+
+.back-link {
+
+  display: block;
+
+  border: none;
+
+  background: transparent;
+
+  color: var(--color-primary);
+
+  font-size: 14px;
+
+  font-weight: 700;
+
+  padding: 5px 0;
+
+  margin-bottom: 28px;
+
+}
+
+
+.back-link:hover {
+
+  color: var(--color-primary-dark);
+
+}
+
+
+.brand-button {
+
+  border: none;
+
+  background: transparent;
+
+  color: white;
+
+  padding: 0;
+
+  cursor: pointer;
+
+}
+
+
+/* ==========================================================
+   3. CATÁLOGO DE TEMAS
+   ========================================================== */
+
+.catalog-summary {
+
+  display: grid;
+
+  grid-template-columns: repeat(3, 1fr);
+
+  gap: 16px;
+
+  margin-bottom: 38px;
+
+}
+
+
+.catalog-stat {
+
+  background: white;
+
+  border: 1px solid var(--color-border);
+
+  border-radius: var(--radius-medium);
+
+  padding: 20px;
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 4px;
+
+}
+
+
+.catalog-stat strong {
+
+  color: var(--color-primary);
+
+  font-size: 30px;
+
+  line-height: 1.2;
+
+}
+
+
+.catalog-stat span {
+
+  color: var(--color-text-secondary);
+
+  font-size: 13px;
+
+}
+
+
+.catalog-section {
+
+  padding-bottom: 35px;
+
+}
+
+
+.catalog-toolbar {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  margin-bottom: 20px;
+
+}
+
+
+.catalog-toolbar h2 {
+
+  font-size: 23px;
+
+  margin-bottom: 4px;
+
+}
+
+
+.catalog-toolbar p {
+
+  color: var(--color-text-secondary);
+
+  font-size: 13px;
+
+}
+
+
+.category-filters {
+
+  display: flex;
+
+  gap: 9px;
+
+  flex-wrap: wrap;
+
+  margin-bottom: 24px;
+
+}
+
+
+.filter-button {
+
+  border: 1px solid var(--color-border);
+
+  background: white;
+
+  color: var(--color-text-secondary);
+
+  border-radius: 30px;
+
+  padding: 9px 16px;
+
+  font-size: 13px;
+
+  font-weight: 700;
+
+  transition: var(--transition-fast);
+
+}
+
+
+.filter-button:hover {
+
+  border-color: var(--color-primary);
+
+  color: var(--color-primary);
+
+}
+
+
+.filter-button.active {
+
+  background: var(--color-primary);
+
+  color: white;
+
+  border-color: var(--color-primary);
+
+}
+
+
+.topics-grid {
+
+  display: grid;
+
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+
+  gap: 18px;
+
+}
+
+
+.topic-card {
+
+  min-width: 0;
+
+  display: flex;
+
+  flex-direction: column;
+
+  background: white;
+
+  border: 1px solid var(--color-border);
+
+  border-radius: var(--radius-medium);
+
+  padding: 20px;
+
+  box-shadow: var(--shadow-small);
+
+  transition: var(--transition-fast);
+
+}
+
+
+.topic-card:hover {
+
+  transform: translateY(-3px);
+
+  box-shadow: var(--shadow-medium);
+
+  border-color: #BFDBFE;
+
+}
+
+
+.topic-card-top {
+
+  display: flex;
+
+  justify-content: space-between;
+
+  align-items: center;
+
+  margin-bottom: 18px;
+
+}
+
+
+.topic-icon {
+
+  width: 48px;
+
+  height: 48px;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  background: #EFF6FF;
+
+  border-radius: 13px;
+
+  font-size: 25px;
+
+}
+
+
+.topic-number {
+
+  font-size: 10px;
+
+  font-weight: 800;
+
+  letter-spacing: 1px;
+
+  color: var(--color-text-secondary);
+
+}
+
+
+.topic-card-content {
+
+  flex: 1;
+
+}
+
+
+.topic-category {
+
+  display: inline-block;
+
+  color: var(--color-primary);
+
+  font-size: 11px;
+
+  font-weight: 800;
+
+  margin-bottom: 8px;
+
+}
+
+
+.topic-card h3 {
+
+  font-size: 18px;
+
+  line-height: 1.35;
+
+  margin-bottom: 5px;
+
+}
+
+
+.topic-subtitle {
+
+  color: var(--color-text-secondary);
+
+  font-size: 13px;
+
+  font-weight: 600;
+
+  margin-bottom: 12px;
+
+}
+
+
+.topic-description {
+
+  color: var(--color-text-secondary);
+
+  font-size: 13px;
+
+  line-height: 1.65;
+
+}
+
+
+.topic-card-footer {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  gap: 10px;
+
+  border-top: 1px solid var(--color-border);
+
+  margin-top: 20px;
+
+  padding-top: 15px;
+
+}
+
+
+.topic-card-footer > span {
+
+  color: var(--color-text-secondary);
+
+  font-size: 12px;
+
+}
+
+
+.topic-open-button {
+
+  border: none;
+
+  background: transparent;
+
+  color: var(--color-primary);
+
+  font-weight: 800;
+
+  font-size: 13px;
+
+  padding: 5px;
+
+}
+
+
+.topic-open-button:hover {
+
+  color: var(--color-primary-dark);
+
+}
+
+
+/* ==========================================================
+   4. SELECCIÓN DE TEMA
+   ========================================================== */
+
+.selected-topic-heading {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 16px;
+
+  margin-bottom: 12px;
+
+}
+
+
+.selected-topic-heading h1 {
+
+  margin-bottom: 2px;
+
+}
+
+
+.selected-topic-heading p {
+
+  color: var(--color-text-secondary);
+
+}
+
+
+.selected-topic-icon {
+
+  width: 64px;
+
+  height: 64px;
+
+  flex-shrink: 0;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  background: #DBEAFE;
+
+  border-radius: 17px;
+
+  font-size: 32px;
+
+}
+
+
+/* ==========================================================
+   5. INTRODUCCIÓN A NIVELES
+   ========================================================== */
+
+.level-introduction {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  gap: 20px;
+
+  padding: 22px;
+
+  margin-bottom: 25px;
+
+  background: #EFF6FF;
+
+  border: 1px solid #DBEAFE;
+
+  border-radius: var(--radius-medium);
+
+}
+
+
+.level-introduction strong {
+
+  display: block;
+
+  font-size: 16px;
+
+  margin-bottom: 5px;
+
+}
+
+
+.level-introduction p {
+
+  color: var(--color-text-secondary);
+
+  font-size: 13px;
+
+}
+
+
+.level-total {
+
+  white-space: nowrap;
+
+  background: white;
+
+  color: var(--color-primary);
+
+  font-size: 12px;
+
+  font-weight: 800;
+
+  padding: 9px 14px;
+
+  border-radius: 30px;
+
+}
+
+
+/* ==========================================================
+   6. TARJETAS DE NIVELES
+   ========================================================== */
+
+.levels-grid {
+
+  display: grid;
+
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  gap: 18px;
+
+  padding-bottom: 35px;
+
+}
+
+
+.level-card {
+
+  background: white;
+
+  border: 1px solid var(--color-border);
+
+  border-radius: var(--radius-large);
+
+  padding: 24px;
+
+  box-shadow: var(--shadow-small);
+
+  transition: var(--transition-fast);
+
+}
+
+
+.level-card:hover {
+
+  transform: translateY(-3px);
+
+  box-shadow: var(--shadow-medium);
+
+}
+
+
+.level-card-header {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  margin-bottom: 20px;
+
+}
+
+
+.level-icon {
+
+  width: 48px;
+
+  height: 48px;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  border-radius: 14px;
+
+  background: #F1F5F9;
+
+  font-size: 25px;
+
+}
+
+
+.level-number {
+
+  font-size: 10px;
+
+  font-weight: 800;
+
+  letter-spacing: 1px;
+
+  color: var(--color-text-secondary);
+
+}
+
+
+.level-card h2 {
+
+  font-size: 22px;
+
+  margin-bottom: 7px;
+
+}
+
+
+.level-description {
+
+  font-size: 14px;
+
+  color: var(--color-text);
+
+  margin-bottom: 7px;
+
+}
+
+
+.level-detail {
+
+  font-size: 13px;
+
+  color: var(--color-text-secondary);
+
+}
+
+
+.level-card-footer {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  gap: 12px;
+
+  margin-top: 22px;
+
+  padding-top: 16px;
+
+  border-top: 1px solid var(--color-border);
+
+}
+
+
+.level-card-footer > span {
+
+  font-size: 12px;
+
+  color: var(--color-text-secondary);
+
+}
+
+
+.level-open-button {
+
+  border: none;
+
+  background: #EFF6FF;
+
+  color: var(--color-primary);
+
+  font-size: 13px;
+
+  font-weight: 800;
+
+  border-radius: 9px;
+
+  padding: 10px 15px;
+
+}
+
+
+.level-open-button:hover {
+
+  background: #DBEAFE;
+
+}
+
+
+/* DIFERENCIACIÓN VISUAL DE NIVELES */
+
+.level-1 .level-icon {
+  background: #DCFCE7;
+}
+
+.level-2 .level-icon {
+  background: #DBEAFE;
+}
+
+.level-3 .level-icon {
+  background: #EDE9FE;
+}
+
+.level-4 .level-icon {
+  background: #FEF3C7;
+}
+
+.level-5 .level-icon {
+  background: #FCE7F3;
+}
+
+
+/* ==========================================================
+   7. LISTA DE RETOS
+   ========================================================== */
+
+.challenge-introduction {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  gap: 18px;
+
+  padding: 22px;
+
+  background: white;
+
+  border: 1px solid var(--color-border);
+
+  border-radius: var(--radius-medium);
+
+  margin-bottom: 22px;
+
+}
+
+
+.challenge-introduction > div {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 15px;
+
+}
+
+
+.challenge-level-icon {
+
+  width: 52px;
+
+  height: 52px;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  background: #EFF6FF;
+
+  border-radius: 14px;
+
+  font-size: 27px;
+
+  flex-shrink: 0;
+
+}
+
+
+.challenge-introduction h2 {
+
+  font-size: 18px;
+
+  margin-bottom: 4px;
+
+}
+
+
+.challenge-introduction p {
+
+  color: var(--color-text-secondary);
+
+  font-size: 13px;
+
+}
+
+
+.challenge-count {
+
+  white-space: nowrap;
+
+  font-size: 12px;
+
+  font-weight: 800;
+
+  color: var(--color-primary);
+
+  background: #EFF6FF;
+
+  padding: 9px 13px;
+
+  border-radius: 30px;
+
+}
+
+
+.challenges-list {
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 14px;
+
+}
+
+
+.challenge-card {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 18px;
+
+  padding: 20px;
+
+  background: white;
+
+  border: 1px solid var(--color-border);
+
+  border-radius: var(--radius-medium);
+
+  transition: var(--transition-fast);
+
+}
+
+
+.challenge-card:hover {
+
+  border-color: #BFDBFE;
+
+  box-shadow: var(--shadow-small);
+
+}
+
+
+.challenge-card-number {
+
+  width: 52px;
+
+  height: 52px;
+
+  flex-shrink: 0;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  background: #EFF6FF;
+
+  color: var(--color-primary);
+
+  font-size: 20px;
+
+  font-weight: 900;
+
+  border-radius: 14px;
+
+}
+
+
+.challenge-card-content {
+
+  flex: 1;
+
+  min-width: 0;
+
+}
+
+
+.challenge-status {
+
+  color: var(--color-primary);
+
+  font-size: 10px;
+
+  font-weight: 800;
+
+  letter-spacing: 1px;
+
+}
+
+
+.challenge-card h3 {
+
+  font-size: 17px;
+
+  margin: 3px 0;
+
+}
+
+
+.challenge-card p {
+
+  color: var(--color-text-secondary);
+
+  font-size: 13px;
+
+  line-height: 1.5;
+
+}
+
+
+.challenge-open-button {
+
+  flex-shrink: 0;
+
+  border: 1px solid var(--color-border);
+
+  background: white;
+
+  color: var(--color-primary);
+
+  font-weight: 800;
+
+  font-size: 13px;
+
+  border-radius: 10px;
+
+  padding: 11px 15px;
+
+}
+
+
+.challenge-open-button:hover {
+
+  background: #EFF6FF;
+
+  border-color: #BFDBFE;
+
+}
+
+
+.challenge-note {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 12px;
+
+  margin-top: 22px;
+
+  padding: 16px;
+
+  background: #FFFBEB;
+
+  border: 1px solid #FDE68A;
+
+  border-radius: var(--radius-medium);
+
+}
+
+
+.challenge-note > span {
+
+  font-size: 22px;
+
+}
+
+
+.challenge-note p {
+
+  font-size: 13px;
+
+  color: #92400E;
+
+}
+
+
+/* ==========================================================
+   8. PRESENTACIÓN DEL RETO
+   ========================================================== */
+
+.challenge-breadcrumb {
+
+  display: flex;
+
+  flex-wrap: wrap;
+
+  align-items: center;
+
+  gap: 10px;
+
+  margin: 8px 0 25px;
+
+  font-size: 13px;
+
+  color: var(--color-text-secondary);
+
+}
+
+
+.challenge-breadcrumb button {
+
+  border: none;
+
+  background: transparent;
+
+  color: var(--color-primary);
+
+  font-weight: 700;
+
+  padding: 3px 0;
+
+}
+
+
+.challenge-presentation {
+
+  max-width: 900px;
+
+  margin: 0 auto;
+
+  padding-bottom: 40px;
+
+}
+
+
+.challenge-presentation-header {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  gap: 20px;
+
+  padding: 28px;
+
+  background: var(--color-dark);
+
+  color: white;
+
+  border-radius: var(--radius-large);
+
+  margin-bottom: 20px;
+
+}
+
+
+.challenge-presentation-header .section-label {
+
+  color: #93C5FD;
+
+}
+
+
+.challenge-presentation-header h1 {
+
+  font-size: 34px;
+
+  margin-bottom: 5px;
+
+}
+
+
+.challenge-presentation-header p {
+
+  color: #CBD5E1;
+
+  font-size: 14px;
+
+}
+
+
+.challenge-presentation-icon {
+
+  width: 76px;
+
+  height: 76px;
+
+  flex-shrink: 0;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  border-radius: 20px;
+
+  background: rgba(255, 255, 255, 0.1);
+
+  font-size: 40px;
+
+}
+
+
+.challenge-objective,
+.challenge-instructions,
+.challenge-hints {
+
+  background: white;
+
+  border: 1px solid var(--color-border);
+
+  border-radius: var(--radius-medium);
+
+  padding: 24px;
+
+  margin-bottom: 17px;
+
+}
+
+
+.challenge-objective {
+
+  display: flex;
+
+  align-items: flex-start;
+
+  gap: 16px;
+
+  background: #EFF6FF;
+
+  border-color: #DBEAFE;
+
+}
+
+
+.presentation-icon {
+
+  font-size: 27px;
+
+}
+
+
+.challenge-objective h2,
+.challenge-instructions h2,
+.challenge-hints h2 {
+
+  font-size: 18px;
+
+  margin-bottom: 10px;
+
+}
+
+
+.challenge-objective p {
+
+  color: var(--color-text-secondary);
+
+  font-size: 14px;
+
+  line-height: 1.7;
+
+}
+
+
+.challenge-instructions ol {
+
+  padding-left: 22px;
+
+}
+
+
+.challenge-instructions li {
+
+  padding-left: 5px;
+
+  margin-bottom: 12px;
+
+  color: var(--color-text-secondary);
+
+  font-size: 14px;
+
+  line-height: 1.7;
+
+}
+
+
+.challenge-instructions li:last-child {
+
+  margin-bottom: 0;
+
+}
+
+
+.hints-heading {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 10px;
+
+}
+
+
+.hints-heading > span {
+
+  font-size: 23px;
+
+}
+
+
+.hints-heading h2 {
+
+  margin-bottom: 0;
+
+}
+
+
+.challenge-hints > p {
+
+  color: var(--color-text-secondary);
+
+  font-size: 14px;
+
+  line-height: 1.7;
+
+  margin-top: 12px;
+
+}
+
+
+.challenge-development-notice {
+
+  display: flex;
+
+  align-items: flex-start;
+
+  gap: 14px;
+
+  padding: 19px;
+
+  background: #FFF7ED;
+
+  border: 1px solid #FED7AA;
+
+  border-radius: var(--radius-medium);
+
+  margin-bottom: 22px;
+
+}
+
+
+.challenge-development-notice > span {
+
+  font-size: 24px;
+
+}
+
+
+.challenge-development-notice strong {
+
+  display: block;
+
+  font-size: 14px;
+
+  margin-bottom: 5px;
+
+}
+
+
+.challenge-development-notice p {
+
+  color: #9A3412;
+
+  font-size: 13px;
+
+  line-height: 1.6;
+
+}
+
+
+.challenge-actions {
+
+  display: flex;
+
+  justify-content: space-between;
+
+  gap: 12px;
+
+  padding-top: 5px;
+
+}
+
+
+.challenge-actions button:disabled {
+
+  opacity: 0.45;
+
+  cursor: not-allowed;
+
+  transform: none;
+
+}
+
+
+/* ==========================================================
+   9. RESPONSIVE
+   ========================================================== */
+
+@media (max-width: 850px) {
+
+  .home-hero {
+
+    grid-template-columns: 1fr;
+
+    gap: 45px;
+
+  }
+
+
+  .hero-content {
+
+    text-align: center;
+
+  }
+
+
+  .hero-description {
+
+    margin: 0 auto;
+
+  }
+
+
+  .hero-actions {
+
+    justify-content: center;
+
+  }
+
+
+  .hero-visual {
+
+    padding: 10px;
+
+  }
+
+
+  .topics-grid {
+
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  }
+
+}
+
+
+@media (max-width: 650px) {
+
+  .features-grid {
+
+    grid-template-columns: 1fr;
+
+  }
+
+
+  .catalog-summary {
+
+    gap: 9px;
+
+  }
+
+
+  .catalog-stat {
+
+    padding: 14px;
+
+  }
+
+
+  .catalog-stat strong {
+
+    font-size: 25px;
+
+  }
+
+
+  .catalog-stat span {
+
+    font-size: 11px;
+
+  }
+
+
+  .topics-grid {
+
+    grid-template-columns: 1fr;
+
+  }
+
+
+  .levels-grid {
+
+    grid-template-columns: 1fr;
+
+  }
+
+
+  .progress-content {
+
+    flex-direction: column;
+
+    align-items: flex-start;
+
+  }
+
+
+  .progress-number {
+
+    align-self: center;
+
+  }
+
+
+  .home-progress {
+
+    padding: 25px;
+
+  }
+
+
+  .home-progress h2 {
+
+    font-size: 24px;
+
+  }
+
+
+  .challenge-card {
+
+    flex-wrap: wrap;
+
+  }
+
+
+  .challenge-card-content {
+
+    flex-basis: calc(100% - 75px);
+
+  }
+
+
+  .challenge-open-button {
+
+    width: 100%;
+
+  }
+
+
+  .challenge-presentation-header {
+
+    padding: 22px;
+
+  }
+
+
+}
+
+
+@media (max-width: 480px) {
+
+  .hero-content h1 {
+
+    letter-spacing: -1px;
+
+  }
+
+
+  .hero-actions {
+
+    flex-direction: column;
+
+  }
+
+
+  .hero-actions button {
+
+    width: 100%;
+
+  }
+
+
+  .level-introduction {
+
+    align-items: flex-start;
+
+    flex-direction: column;
+
+  }
+
+
+  .challenge-introduction {
+
+    align-items: flex-start;
+
+    flex-direction: column;
+
+  }
+
+
+  .challenge-presentation-header {
+
+    align-items: flex-start;
+
+  }
+
+
+  .challenge-presentation-header h1 {
+
+    font-size: 28px;
+
+  }
+
+
+  .challenge-presentation-icon {
+
+    width: 55px;
+
+    height: 55px;
+
+    font-size: 30px;
+
+  }
+
+
+  .challenge-objective,
+  .challenge-instructions,
+  .challenge-hints {
+
+    padding: 19px;
+
+  }
+
+
+  .challenge-actions {
+
+    flex-direction: column-reverse;
+
+  }
+
+
+  .challenge-actions button {
+
+    width: 100%;
+
+  }
+
+
+  .brand-name {
+
+    font-size: 16px;
+
+  }
+
+
+  .main-header .tag {
+
+    font-size: 10px;
+
+  }
+
+}
+
+/* ==========================================================
+   PROGRESO DEL ESTUDIANTE · RETOS Y ESTADOS
+   ========================================================== */
+
+.topic-card-compact {
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.topic-card-compact:hover,
+.topic-card-compact:focus-visible {
+  transform: translateY(-2px);
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.topic-card-compact .topic-card-content h3 {
+  margin: 0;
+}
+
+.topic-progress-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.topic-progress-label strong {
+  color: var(--color-text-primary);
+}
+
+.topic-progress-track {
+  height: 7px;
+  overflow: hidden;
+  margin-top: 7px;
+  border-radius: 999px;
+  background: #E5E7EB;
+}
+
+.topic-progress-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #16A34A;
+  transition: width 180ms ease;
+}
+
+.challenge-progress-panel {
+  margin: 0 0 20px;
+  padding: 16px 18px;
+  border: 1px solid var(--color-border, #E5E7EB);
+  border-radius: var(--radius-medium, 12px);
+  background: var(--color-surface, #FFFFFF);
+}
+
+.challenge-progress-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+
+.challenge-progress-heading span {
+  color: var(--color-text-secondary);
+}
+
+.challenge-progress-steps {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.challenge-progress-step {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  aspect-ratio: 1;
+  border: 2px solid #D1D5DB;
+  border-radius: 50%;
+  background: #F3F4F6;
+  color: #4B5563;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.challenge-progress-step.green {
+  border-color: #16A34A;
+  background: #DCFCE7;
+  color: #166534;
+}
+
+.challenge-progress-step.yellow {
+  border-color: #D97706;
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.challenge-progress-step.red {
+  border-color: #DC2626;
+  background: #FEE2E2;
+  color: #991B1B;
+}
+
+.challenge-progress-step.current {
+  outline: 3px solid var(--color-primary, #2563EB);
+  outline-offset: 2px;
+}
+
+.evaluation-next-button {
+  margin: 14px 0 6px;
+  padding: 10px 16px;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .challenge-progress-panel {
+    padding: 13px;
+  }
+
+  .challenge-progress-steps {
+    gap: 5px;
+  }
+
+  .challenge-progress-step {
+    font-size: 10px;
+  }
+
+  .challenge-progress-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+}
+
+
+/* Los indicadores son controles accesibles para volver a retos anteriores. */
+button.challenge-progress-step {
+  padding: 0;
+  width: 100%;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  transition: transform 140ms ease;
+}
+
+button.challenge-progress-step:hover,
+button.challenge-progress-step:focus-visible {
+  transform: translateY(-2px);
+  outline: 2px solid var(--color-primary, #2563EB);
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .challenge-progress-heading span {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--color-text-primary);
+  }
+}
+
+
+/* Pistas progresivas: una abierta a la vez. */
+.challenge-hint {
+  margin-top: 9px;
+  border: 1px solid var(--color-border, #E5E7EB);
+  border-radius: 9px;
+  background: #FFFFFF;
+}
+
+.challenge-hint summary {
+  padding: 12px 14px;
+  color: var(--color-text-primary);
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.challenge-hint p {
+  padding: 0 14px 13px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+
+/* Catálogo a ancho completo y cuatro columnas en escritorio. */
+.main-content.catalog-main-content {
+  width: 100%; max-width: none;
+  padding-left: clamp(18px, 3vw, 48px);
+  padding-right: clamp(18px, 3vw, 48px);
+}
+.catalog-main-content .catalog-section { width: 100%; }
+@media (min-width: 851px) {
+  .catalog-main-content .topics-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Indicador compacto integrado en la cabecera de la pantalla de reto. */
+.main-header .header-content { justify-content: flex-start; }
+.challenge-progress-panel {
+  display: flex; align-items: center; gap: 16px; flex: 1 1 auto; min-width: 0;
+  margin: 0 0 0 auto; padding: 7px 10px; border: 0; background: transparent;
+}
+.challenge-progress-heading {
+  flex: 0 0 auto; gap: 5px; margin: 0; color: #fff; font-size: 12px; white-space: nowrap;
+}
+.challenge-progress-heading strong { color: #fff; }
+.challenge-progress-heading span { color: #cbd5e1; font-size: 11px; }
+.challenge-progress-steps {
+  display: grid; grid-template-columns: repeat(10, minmax(22px, 28px));
+  justify-content: end; gap: 5px; min-width: 0; margin-left: auto;
+}
+button.challenge-progress-step {
+  width: 28px; height: 28px; min-height: 28px; font-size: 11px; border-width: 1px;
+}
+.challenge-progress-step.current { outline-width: 2px; outline-offset: 1px; }
+
+/* Acordeón único que agrupa todas las pistas. */
+.challenge-hints {
+  margin-top: 18px; border: 1px solid var(--color-border, #E5E7EB);
+  border-radius: 9px; background: #fff;
+}
+.challenge-hints > summary {
+  display: flex; align-items: center; gap: 10px; padding: 14px 16px;
+  cursor: pointer; list-style: none;
+}
+.challenge-hints > summary::-webkit-details-marker { display: none; }
+.challenge-hints > summary::after {
+  content: "+"; margin-left: auto; color: var(--color-primary); font-size: 20px; font-weight: 700;
+}
+.challenge-hints[open] > summary::after { content: "−"; }
+.challenge-hints .hints-heading h2 { margin: 0; font-size: 15px; }
+.challenge-hints-content { padding: 0 16px 14px; }
+.challenge-hint-item { padding: 12px 0; border-top: 1px solid var(--color-border, #E5E7EB); }
+.challenge-hint-item strong {
+  display: block; margin-bottom: 5px; color: var(--color-text-primary); font-size: 13px;
+}
+.challenge-hint-item p, .challenge-hints-content > p {
+  margin: 0; color: var(--color-text-secondary); font-size: 13px; line-height: 1.6;
+}
+@media (max-width: 850px) {
+  .main-header .header-content { flex-wrap: wrap; gap: 8px 14px; }
+  .challenge-progress-panel { flex-basis: 100%; margin: 0 0 8px; padding: 4px 0; }
+  .challenge-progress-steps { grid-template-columns: repeat(10, minmax(20px, 26px)); gap: 4px; }
+  button.challenge-progress-step { width: 26px; height: 26px; min-height: 26px; font-size: 10px; }
+}
+@media (max-width: 600px) {
+  .challenge-progress-panel { align-items: flex-start; flex-direction: column; gap: 7px; }
+  .challenge-progress-heading { flex-direction: row; align-items: center; font-size: 12px; }
+  .challenge-progress-heading span { font-size: 11px; font-weight: 600; color: #cbd5e1; }
+  .challenge-progress-steps { width: 100%; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px; }
+  button.challenge-progress-step { width: 100%; height: auto; min-height: 24px; aspect-ratio: 1; font-size: 10px; }
+}
+
+
+/* Navegación compacta en la barra superior del catálogo y editor. */
+.header-back-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font: inherit;
+  font-size: 25px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.header-back-button:hover {
+  border-color: rgba(255, 255, 255, 0.48);
+  background: rgba(255, 255, 255, 0.16);
+}
+.header-back-button:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 3px;
+}
+.header-back-button::after {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 9px);
+  left: 50%;
+  width: max-content;
+  max-width: 180px;
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: #0f172a;
+  color: #ffffff;
+  content: attr(data-tooltip);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(-50%, -3px);
+  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s ease;
+}
+.header-back-button:hover::after,
+.header-back-button:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+@media (max-width: 600px) {
+  .header-back-button { flex-basis: 40px; width: 40px; height: 40px; }
+}

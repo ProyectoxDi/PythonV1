@@ -1,0 +1,1199 @@
+
+/* ==========================================================
+   ACADEMIA PYTHON
+   EDITOR DE PROGRAMACIÓN
+   ETAPA D2 - ENTRADA INTERACTIVA INPUT()
+   ========================================================== */
+
+
+/* ==========================================================
+   VARIABLES Y CONTENEDOR GENERAL
+   ========================================================== */
+
+.editor-page {
+  width: 100%;
+  max-width: 1450px;
+  margin: 0 auto;
+  padding-bottom: 35px;
+}
+
+.editor-heading {
+  margin-bottom: 24px;
+}
+
+.editor-heading .back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #52647d;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.editor-heading .back-link:hover {
+  color: #2563eb;
+}
+
+.editor-heading .section-label {
+  display: block;
+  margin-bottom: 8px;
+  color: #2563eb;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+}
+
+.editor-heading h1 {
+  margin: 0 0 8px;
+  color: #17243a;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.editor-heading p {
+  margin: 0;
+  color: #64748b;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+
+/* ==========================================================
+   BARRA SUPERIOR
+   ========================================================== */
+
+.editor-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding: 15px 18px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.editor-toolbar-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 180px;
+}
+
+.editor-toolbar-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: #eff6ff;
+  font-size: 21px;
+}
+
+.editor-toolbar-info strong {
+  display: block;
+  margin-bottom: 4px;
+  color: #1e293b;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.editor-toolbar-info span {
+  display: block;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.editor-toolbar-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.editor-tool-button {
+  min-height: 34px;
+  padding: 7px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.editor-tool-button:hover {
+  border-color: #bfdbfe;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+
+/* ==========================================================
+   INFORMACIÓN DEL RETO
+   ========================================================== */
+
+.editor-challenge-information {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.editor-challenge-card {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.editor-challenge-card-header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 12px;
+}
+
+.editor-challenge-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 31px;
+  height: 31px;
+  border-radius: 8px;
+  background: #eff6ff;
+  font-size: 16px;
+}
+
+.editor-challenge-card h2 {
+  margin: 0;
+  color: #1e293b;
+  font-size: 15px;
+  font-weight: 750;
+}
+
+.editor-challenge-statement {
+  margin: 0;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.editor-challenge-instructions {
+  margin: 0;
+  padding-left: 21px;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.editor-challenge-instructions li {
+  padding-left: 4px;
+  margin-bottom: 3px;
+}
+
+
+/* ==========================================================
+   DISTRIBUCIÓN DEL EDITOR
+   ========================================================== */
+
+.editor-workspace-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 16px;
+  min-height: 480px;
+  margin-bottom: 20px;
+}
+
+.editor-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 480px;
+  overflow: hidden;
+  border: 1px solid #dce4ee;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.editor-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 52px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+.editor-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #1e293b;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.editor-panel-title-icon {
+  font-size: 17px;
+}
+
+.editor-panel-description {
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.editor-python-label {
+  padding: 5px 9px;
+  border-radius: 5px;
+  background: #eff6ff;
+  color: #2563eb;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+
+/* ==========================================================
+   CONTENEDOR BLOCKLY
+   ========================================================== */
+
+.editor-blockly-container {
+  position: relative;
+  flex: 1;
+  min-height: 420px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+#blockly-workspace {
+  width: 100%;
+  height: 100%;
+  min-height: 420px;
+}
+
+#blockly-workspace.editor-loading-message {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 25px;
+  color: #64748b;
+  font-size: 14px;
+  text-align: center;
+  line-height: 1.7;
+}
+
+.editor-blockly-container .blocklySvg {
+  background-color: #ffffff;
+}
+
+.editor-blockly-container .blocklyMainBackground {
+  stroke: none;
+}
+
+.editor-blockly-container .blocklyToolboxDiv {
+  background: #f8fafc;
+  border-right: 1px solid #e2e8f0;
+}
+
+.editor-blockly-container .blocklyTreeLabel {
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.editor-blockly-container .blocklyFlyout {
+  fill: #f8fafc;
+}
+
+.editor-blockly-container .blocklyScrollbarHandle {
+  fill: #cbd5e1;
+}
+
+
+/* ==========================================================
+   CÓDIGO PYTHON
+   ========================================================== */
+
+.editor-code-container {
+  flex: 1;
+  min-height: 420px;
+  overflow: auto;
+  background: #0f172a;
+}
+
+.editor-code {
+  min-height: 100%;
+  margin: 0;
+  padding: 20px;
+  overflow: auto;
+  color: #e2e8f0;
+  font-family:
+    Consolas,
+    "Courier New",
+    monospace;
+  font-size: 13px;
+  line-height: 1.8;
+  tab-size: 4;
+  white-space: pre;
+}
+
+.editor-code-placeholder {
+  color: #64748b;
+  font-style: italic;
+}
+
+
+/* ==========================================================
+   CONSOLA
+   ========================================================== */
+
+.editor-console-panel {
+  margin-bottom: 17px;
+  overflow: hidden;
+  border: 1px solid #263449;
+  border-radius: 12px;
+  background: #0f172a;
+}
+
+.editor-console-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-height: 62px;
+  padding: 12px 17px;
+  border-bottom: 1px solid #263449;
+  background: #172338;
+}
+
+.editor-console-title {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.editor-console-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: #263449;
+  color: #60a5fa;
+  font-size: 15px;
+}
+
+.editor-console-title strong {
+  display: block;
+  margin-bottom: 3px;
+  color: #f1f5f9;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.editor-console-title span:last-child {
+  display: block;
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.editor-console-clear {
+  padding: 7px 10px;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.editor-console-clear:hover {
+  background: #263449;
+  color: #ffffff;
+}
+
+
+/* ==========================================================
+   ÁREA DE RESULTADOS
+   ========================================================== */
+
+.editor-console-output {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-height: 170px;
+  max-height: 340px;
+  padding: 16px;
+  overflow-y: auto;
+  color: #d1d5db;
+  font-family:
+    Consolas,
+    "Courier New",
+    monospace;
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  scrollbar-color: #475569 #0f172a;
+}
+
+.editor-console-output::-webkit-scrollbar {
+  width: 7px;
+}
+
+.editor-console-output::-webkit-scrollbar-track {
+  background: #0f172a;
+}
+
+.editor-console-output::-webkit-scrollbar-thumb {
+  border-radius: 10px;
+  background: #475569;
+}
+
+.editor-console-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 130px;
+  color: #64748b;
+  text-align: center;
+}
+
+.editor-console-empty span {
+  margin-bottom: 8px;
+  font-size: 26px;
+}
+
+.editor-console-empty p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.editor-console-empty strong {
+  color: #94a3b8;
+}
+
+
+/* ==========================================================
+   MENSAJES DE LA CONSOLA
+   ========================================================== */
+
+.editor-console-line {
+  padding: 2px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.editor-console-stdout {
+  color: #e2e8f0;
+}
+
+.editor-console-stderr {
+  color: #fca5a5;
+}
+
+.editor-console-error {
+  color: #f87171;
+}
+
+.editor-console-system {
+  color: #93c5fd;
+}
+
+.editor-console-warning {
+  color: #fbbf24;
+}
+
+.editor-console-success {
+  color: #86efac;
+}
+
+.editor-console-prompt {
+  color: #fcd34d;
+  font-weight: 700;
+}
+
+/*
+ * Respuesta escrita por el estudiante.
+ * Selector específico para no entrar en conflicto
+ * con el formulario .editor-console-input.
+ */
+
+.editor-console-line.editor-console-input {
+  color: #a7f3d0;
+  font-weight: 600;
+}
+
+
+/* ==========================================================
+   INPUT() - FORMULARIO INTERACTIVO
+   ========================================================== */
+
+form.editor-console-input {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+  max-width: 620px;
+  margin: 10px 0 13px;
+  padding: 13px;
+  border: 1px solid #334155;
+  border-radius: 9px;
+  background: #172338;
+}
+
+.editor-console-input-label {
+  display: flex;
+  flex: 1 1 240px;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  color: #cbd5e1;
+  font-family: Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.editor-console-input-field {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 9px 11px;
+  border: 1px solid #475569;
+  border-radius: 6px;
+  outline: none;
+  background: #0f172a;
+  color: #f8fafc;
+  font-family:
+    Consolas,
+    "Courier New",
+    monospace;
+  font-size: 13px;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.editor-console-input-field::placeholder {
+  color: #64748b;
+}
+
+.editor-console-input-field:focus {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.17);
+}
+
+.editor-console-input-field:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.editor-console-input-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: 92px;
+  min-height: 40px;
+  padding: 9px 15px;
+  border: 1px solid #2563eb;
+  border-radius: 6px;
+  background: #2563eb;
+  color: #ffffff;
+  font-family: Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.editor-console-input-submit:hover:not(:disabled) {
+  border-color: #1d4ed8;
+  background: #1d4ed8;
+}
+
+.editor-console-input-submit:focus-visible {
+  outline: 3px solid rgba(96, 165, 250, 0.45);
+  outline-offset: 2px;
+}
+
+.editor-console-input-submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+
+/* ==========================================================
+   ESTADO INFERIOR
+   ========================================================== */
+
+.editor-status {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 38px;
+  margin-bottom: 15px;
+  padding: 9px 13px;
+  border: 1px solid #dbeafe;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1e40af;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.editor-status-dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #3b82f6;
+}
+
+
+/* ==========================================================
+   ESTADO: EJECUTANDO
+   ========================================================== */
+
+.editor-status[data-state="running"] {
+  border-color: #bfdbfe;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.editor-status[data-state="running"] .editor-status-dot {
+  background: #3b82f6;
+  animation: editor-status-pulse 1.2s infinite;
+}
+
+
+/* ==========================================================
+   ESTADO: ESPERANDO INPUT()
+   ========================================================== */
+
+.editor-status[data-state="waiting"] {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.editor-status[data-state="waiting"] .editor-status-dot {
+  background: #f59e0b;
+  animation: editor-status-pulse 1.2s infinite;
+}
+
+
+/* ==========================================================
+   ESTADO: COMPLETADO
+   ========================================================== */
+
+.editor-status[data-state="success"] {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.editor-status[data-state="success"] .editor-status-dot {
+  background: #22c55e;
+}
+
+
+/* ==========================================================
+   ESTADO: DETENIDO
+   ========================================================== */
+
+.editor-status[data-state="stopped"] {
+  border-color: #fed7aa;
+  background: #fff7ed;
+  color: #9a3412;
+}
+
+.editor-status[data-state="stopped"] .editor-status-dot {
+  background: #f97316;
+}
+
+
+/* ==========================================================
+   ESTADO: ERROR
+   ========================================================== */
+
+.editor-status[data-state="error"] {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.editor-status[data-state="error"] .editor-status-dot {
+  background: #ef4444;
+}
+
+
+/* ==========================================================
+   ANIMACIÓN DEL ESTADO
+   ========================================================== */
+
+@keyframes editor-status-pulse {
+
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+}
+
+
+/* ==========================================================
+   ACCIONES INFERIORES
+   ========================================================== */
+
+.editor-bottom-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.editor-bottom-actions .btn {
+  min-height: 43px;
+  padding: 11px 18px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+.editor-bottom-actions .btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.editor-bottom-actions .btn-primary {
+  border: 1px solid #2563eb;
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.editor-bottom-actions .btn-primary:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.editor-bottom-actions .btn-secondary {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+}
+
+.editor-bottom-actions .btn-secondary:hover:not(:disabled) {
+  background: #f1f5f9;
+}
+
+
+/* ==========================================================
+   ACCESIBILIDAD
+   ========================================================== */
+
+.editor-page button:focus-visible,
+.editor-page input:focus-visible {
+  outline: 3px solid rgba(59, 130, 246, 0.35);
+  outline-offset: 2px;
+}
+
+.editor-console-input-field:focus-visible {
+  outline: none;
+}
+
+.editor-page button:disabled {
+  cursor: not-allowed;
+}
+
+
+/* ==========================================================
+   RESPONSIVE - TABLET
+   ========================================================== */
+
+@media (max-width: 1050px) {
+
+  .editor-workspace-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .editor-panel {
+    min-height: 420px;
+  }
+
+  .editor-blockly-container,
+  #blockly-workspace,
+  .editor-code-container {
+    min-height: 380px;
+  }
+
+  .editor-toolbar {
+    align-items: flex-start;
+  }
+
+}
+
+
+/* ==========================================================
+   RESPONSIVE - TABLET PEQUEÑA
+   ========================================================== */
+
+@media (max-width: 768px) {
+
+  .editor-page {
+    padding-bottom: 25px;
+  }
+
+  .editor-heading h1 {
+    font-size: 25px;
+  }
+
+  .editor-heading p {
+    font-size: 13px;
+  }
+
+  .editor-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .editor-toolbar-actions {
+    width: 100%;
+  }
+
+  .editor-tool-button {
+    flex: 1 1 auto;
+  }
+
+  .editor-challenge-information {
+    grid-template-columns: 1fr;
+  }
+
+  .editor-panel {
+    min-height: 380px;
+  }
+
+  .editor-blockly-container,
+  #blockly-workspace,
+  .editor-code-container {
+    min-height: 340px;
+  }
+
+  .editor-console-output {
+    min-height: 150px;
+    max-height: 300px;
+  }
+
+}
+
+
+/* ==========================================================
+   RESPONSIVE - MÓVIL
+   ========================================================== */
+
+@media (max-width: 480px) {
+
+  .editor-heading h1 {
+    font-size: 22px;
+  }
+
+  .editor-toolbar {
+    padding: 12px;
+  }
+
+  .editor-toolbar-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .editor-tool-button {
+    width: 100%;
+    min-height: 38px;
+    font-size: 11px;
+  }
+
+  .editor-challenge-card {
+    padding: 14px;
+  }
+
+  .editor-panel-header {
+    padding: 10px 12px;
+  }
+
+  .editor-panel-title {
+    font-size: 12px;
+  }
+
+  .editor-panel-description {
+    font-size: 10px;
+  }
+
+  .editor-blockly-container,
+  #blockly-workspace,
+  .editor-code-container {
+    min-height: 310px;
+  }
+
+  .editor-code {
+    padding: 14px;
+    font-size: 12px;
+  }
+
+  .editor-console-header {
+    align-items: flex-start;
+    padding: 11px;
+  }
+
+  .editor-console-output {
+    padding: 12px;
+    font-size: 11px;
+  }
+
+  form.editor-console-input {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 11px;
+  }
+
+  .editor-console-input-label {
+    flex-basis: auto;
+    width: 100%;
+  }
+
+  .editor-console-input-submit {
+    width: 100%;
+  }
+
+  .editor-bottom-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .editor-bottom-actions .btn {
+    width: 100%;
+  }
+
+}
+
+
+/* ==========================================================
+   FIN DEL EDITOR CSS
+   ========================================================== */
+
+/* Resultado del reto */
+.editor-console-line.evaluation-card {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid currentColor;
+  border-left-width: 6px;
+  border-radius: 4px;
+  font-weight: 700;
+}
+.evaluation-card-text, .evaluation-card-count { margin: 6px 0 0; font-weight: 400; }
+.evaluation-card-bar { display: flex; gap: 4px; margin-top: 10px; }
+.evaluation-card-bar span { flex: 1; height: 8px; border: 1px solid currentColor; }
+.evaluation-card-bar span.is-done { background: currentColor; }
+
+
+/* Acción principal accesible desde la cabecera del área de bloques. */
+.editor-panel-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.editor-run-inline {
+  min-height: 34px;
+  padding: 7px 12px;
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .editor-panel-header-actions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .editor-run-inline {
+    min-height: 32px;
+    padding: 6px 9px;
+    font-size: 11px;
+  }
+}
+
+
+/* Editor compacto: metadatos, acordeones y áreas de trabajo. */
+.editor-heading { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:12px; }
+.editor-heading .back-link { margin:0; }
+.editor-heading h1 { margin:0; font-size:23px; }
+.editor-toolbar { gap:10px; margin-bottom:12px; padding:9px 12px; border-radius:9px; }
+.editor-toolbar-icon { width:34px; height:34px; font-size:18px; }
+.editor-toolbar-info { gap:9px; }
+.editor-toolbar-info strong { margin-bottom:2px; font-size:13px; }
+.editor-toolbar-info span { font-size:11px; }
+.editor-toolbar-actions { gap:5px; }
+.editor-tool-button { min-height:31px; padding:6px 9px; }
+.editor-challenge-information { grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; margin-bottom:12px; }
+.editor-challenge-card { padding:0; border-radius:9px; }
+.editor-challenge-accordion > summary { display:flex; align-items:center; gap:9px; min-height:44px; padding:10px 12px; color:#1e293b; font-size:13px; cursor:pointer; list-style:none; }
+.editor-challenge-accordion > summary::-webkit-details-marker { display:none; }
+.editor-challenge-accordion > summary::after { content:"+"; margin-left:auto; color:#2563eb; font-size:19px; font-weight:700; }
+.editor-challenge-accordion[open] > summary::after { content:"−"; }
+.editor-challenge-accordion > summary strong { font-weight:750; }
+.editor-challenge-accordion > .editor-challenge-statement,
+.editor-challenge-accordion > .editor-challenge-instructions,
+.editor-challenge-accordion > .editor-challenge-hints { margin:0; padding:0 13px 12px; color:#475569; font-size:13px; line-height:1.6; }
+.editor-challenge-accordion > .editor-challenge-instructions { padding-left:34px; }
+.editor-challenge-hint + .editor-challenge-hint { margin-top:9px; }
+.editor-challenge-hint strong { display:block; margin-bottom:3px; }
+.editor-challenge-hint p { margin:0; }
+.editor-workspace-layout { gap:12px; margin-bottom:12px; min-height:430px; }
+.editor-panel { min-height:430px; border-radius:9px; }
+.editor-panel-header { min-height:43px; padding:8px 12px; }
+.editor-blockly-container, #blockly-workspace, .editor-code-container { min-height:370px; }
+.editor-code { padding:14px; line-height:1.65; }
+.editor-console-panel { margin-bottom:10px; border-radius:9px; }
+.editor-console-header { min-height:48px; padding:8px 12px; }
+.editor-console-output { min-height:125px; max-height:280px; padding:12px; }
+.editor-status { min-height:32px; margin-bottom:8px; padding:7px 10px; }
+@media (max-width:1050px) {
+ .editor-challenge-information { grid-template-columns:1fr; }
+ .editor-workspace-layout { min-height:0; }
+ .editor-panel { min-height:390px; }
+}
+@media (max-width:600px) {
+ .editor-heading { align-items:flex-start; flex-direction:column; }
+ .editor-heading h1 { font-size:21px; }
+ .editor-toolbar { padding:9px; }
+ .editor-toolbar-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; }
+}
+
+
+/* Identificación del reto en la cabecera del editor. */
+.editor-heading { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:start; justify-content:initial; gap:18px; margin-bottom:12px; }
+.editor-heading .back-link { align-self:start; }
+.editor-heading-content { min-width:0; }
+.editor-heading-meta { display:block; margin-bottom:5px; color:#2563eb; font-size:11px; font-weight:800; letter-spacing:1.1px; }
+.editor-heading-content h1 { margin:0 0 3px; color:#17243a; font-size:23px; line-height:1.25; }
+.editor-heading-content p { margin:0; color:#64748b; font-size:13px; line-height:1.45; }
+@media (max-width: 640px) {
+  .editor-heading { grid-template-columns:1fr; gap:8px; }
+  .editor-heading .back-link { justify-self:start; }
+}
+
+
+/* Identidad del tema junto a los metadatos del reto. */
+.editor-heading-topic { display:flex; align-items:center; gap:9px; margin-bottom:4px; }
+.editor-heading-icon { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:8px; background:#eff6ff; font-size:18px; }
+.editor-heading-meta { margin:0; }
+
+
+/* El título del reto ocupa el espacio liberado por el botón de retorno. */
+.editor-heading {
+  display: block;
+}
+
+
+/* Ajustes de distribución: herramientas alineadas con Blockly. */
+.editor-blockly-column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 450px;
+}
+.editor-blockly-column .editor-toolbar {
+  width: 100%;
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  justify-content: flex-start;
+}
+.editor-blockly-column .editor-toolbar-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: 100%;
+  gap: 6px;
+}
+.editor-blockly-column .editor-tool-button {
+  min-width: 0;
+  padding: 6px 7px;
+  white-space: nowrap;
+}
+.editor-blockly-column .editor-blockly-panel {
+  flex: 1 1 auto;
+  min-height: 390px;
+}
+.editor-workspace-layout .editor-python-panel {
+  min-height: 450px;
+}
+.editor-workspace-layout .editor-python-panel .editor-code-container {
+  min-height: 390px;
+}
+@media (max-width: 1050px) {
+  .editor-blockly-column,
+  .editor-workspace-layout .editor-python-panel {
+    min-height: 0;
+  }
+  .editor-blockly-column .editor-blockly-panel {
+    min-height: 390px;
+  }
+}
+@media (max-width: 600px) {
+  .editor-blockly-column .editor-toolbar-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .editor-blockly-column .editor-tool-button {
+    white-space: normal;
+  }
+}

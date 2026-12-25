@@ -1,0 +1,184 @@
+/* ==========================================================
+   ACADEMIA PYTHON
+   COMPONENTES REUTILIZABLES
+   ========================================================== */
+
+
+/* LOGOTIPO */
+
+.brand {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 12px;
+
+}
+
+
+.brand-icon {
+
+  width: 42px;
+
+  height: 42px;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  background: var(--color-primary);
+
+  border-radius: 12px;
+
+  font-size: 22px;
+
+  font-weight: 800;
+
+  color: white;
+
+}
+
+
+.brand-name {
+
+  font-size: 19px;
+
+  font-weight: 800;
+
+  letter-spacing: -0.5px;
+
+}
+
+
+/* BOTONES */
+
+.btn {
+
+  border: none;
+
+  border-radius: var(--radius-medium);
+
+  padding: 12px 22px;
+
+  font-weight: 700;
+
+  transition: var(--transition-fast);
+
+}
+
+
+.btn-primary {
+
+  background: var(--color-primary);
+
+  color: white;
+
+}
+
+
+.btn-primary:hover {
+
+  background: var(--color-primary-dark);
+
+  transform: translateY(-2px);
+
+}
+
+
+.btn-secondary {
+
+  background: white;
+
+  color: var(--color-text);
+
+  border: 1px solid var(--color-border);
+
+}
+
+
+.btn-secondary:hover {
+
+  background: #F1F5F9;
+
+}
+
+
+/* TARJETAS */
+
+.card {
+
+  background: var(--color-surface);
+
+  border: 1px solid var(--color-border);
+
+  border-radius: var(--radius-large);
+
+  padding: 24px;
+
+  box-shadow: var(--shadow-small);
+
+  transition: var(--transition-fast);
+
+}
+
+
+.card:hover {
+
+  transform: translateY(-3px);
+
+  box-shadow: var(--shadow-medium);
+
+}
+
+
+/* ETIQUETAS */
+
+.tag {
+
+  display: inline-flex;
+
+  align-items: center;
+
+  padding: 5px 11px;
+
+  border-radius: 30px;
+
+  background: #DBEAFE;
+
+  color: #1D4ED8;
+
+  font-size: 12px;
+
+  font-weight: 700;
+
+}
+
+
+/* RESPONSIVE */
+
+@media (max-width: 600px) {
+
+  .brand-name {
+
+    font-size: 17px;
+
+  }
+
+
+  .btn {
+
+    padding: 11px 17px;
+
+  }
+
+
+  .card {
+
+    padding: 18px;
+
+  }
+
+}
