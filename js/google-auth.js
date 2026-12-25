@@ -15,6 +15,7 @@ window.ACADEMIA.AUTH = (function () {
   let tokenExpiresAt = 0;
   let initialized = false;
   let persistenceReady = Promise.resolve();
+  let signInInProgress = false;
   const listeners = new Set();
 
   function notify() {
@@ -83,42 +84,64 @@ window.ACADEMIA.AUTH = (function () {
   }
 
   async function signIn() {
+    if (signInInProgress) {
+      throw new Error("Ya hay una conexión con Google en curso. Espera un momento.");
+    }
     if (!initialize() || !auth) {
       throw new Error("El servicio de inicio de sesión no está disponible.");
     }
-    await persistenceReady;
 
-    const provider = new firebase.auth.GoogleAuthProvider();
-    provider.addScope(DRIVE_SCOPE);
-    // No se fuerza la pantalla de consentimiento en cada reconexión.
-    // Firebase conserva la sesión; el token de Drive se obtiene de nuevo
-    // mediante una acción explícita del usuario cuando sea necesario.
+    signInInProgress = true;
+    try {
+      await persistenceReady;
 
-    let result;
-    if (currentUser) {
-      result = await auth.currentUser.reauthenticateWithPopup(provider);
-    } else {
-      result = await auth.signInWithPopup(provider);
+      const provider = new firebase.auth.GoogleAuthProvider();
+      provider.addScope(DRIVE_SCOPE);
+
+      /*
+       * Usamos signInWithPopup también cuando ya existe una sesión Firebase.
+       * reauthenticateWithPopup está pensado para revalidar la identidad y
+       * puede no devolver el OAuth access token del nuevo scope solicitado.
+       * signInWithPopup devuelve la credencial OAuth necesaria para Drive.
+       */
+      const result = await auth.signInWithPopup(provider);
+      const credential = firebase.auth.GoogleAuthProvider.credentialFromResult(result) ||
+        result.credential || null;
+
+      if (!credential || !credential.accessToken) {
+        accessToken = null;
+        tokenExpiresAt = 0;
+        throw new Error(
+          "Google inició sesión, pero no entregó el permiso de Drive. " +
+          "Comprueba que drive.file esté agregado en Google Auth Platform > Data Access."
+        );
+      }
+
+      currentUser = result.user || auth.currentUser;
+      activeUid = currentUser && currentUser.uid ? currentUser.uid : null;
+      accessToken = credential.accessToken;
+      tokenExpiresAt = Date.now() + (50 * 60 * 1000);
+
+      const drive = window.ACADEMIA.DRIVE_SYNC;
+      if (!drive || typeof drive.connect !== "function") {
+        accessToken = null;
+        tokenExpiresAt = 0;
+        throw new Error("El módulo de sincronización con Google Drive no está disponible.");
+      }
+
+      try {
+        await drive.connect(accessToken);
+      } catch (driveError) {
+        accessToken = null;
+        tokenExpiresAt = 0;
+        throw driveError;
+      }
+
+      notify();
+      return getState();
+    } finally {
+      signInInProgress = false;
     }
-
-    const credential = firebase.auth.GoogleAuthProvider.credentialFromResult(result);
-    if (!credential || !credential.accessToken) {
-      throw new Error("Google no entregó autorización para guardar el progreso en Drive.");
-    }
-
-    currentUser = result.user || auth.currentUser;
-    activeUid = currentUser && currentUser.uid ? currentUser.uid : null;
-    accessToken = credential.accessToken;
-    tokenExpiresAt = Date.now() + (50 * 60 * 1000);
-
-    const drive = window.ACADEMIA.DRIVE_SYNC;
-    if (!drive || typeof drive.connect !== "function") {
-      throw new Error("El módulo de sincronización con Google Drive no está disponible.");
-    }
-
-    await drive.connect(accessToken);
-    notify();
-    return getState();
   }
 
   async function signOut() {
