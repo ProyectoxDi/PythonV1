@@ -90,7 +90,9 @@ window.ACADEMIA.AUTH = (function () {
 
     const provider = new firebase.auth.GoogleAuthProvider();
     provider.addScope(DRIVE_SCOPE);
-    provider.setCustomParameters({ prompt: "select_account consent" });
+    // No se fuerza la pantalla de consentimiento en cada reconexión.
+    // Firebase conserva la sesión; el token de Drive se obtiene de nuevo
+    // mediante una acción explícita del usuario cuando sea necesario.
 
     let result;
     if (currentUser) {
