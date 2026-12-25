@@ -182,3 +182,41 @@
   }
 
 }
+
+/* ==========================================================
+   AUTENTICACIÓN Y ESTADO DE SINCRONIZACIÓN
+   ========================================================== */
+.header-auth {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+#account-status,
+#sync-status {
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+#account-status {
+  color: var(--text-secondary, #64748b);
+}
+
+#sync-status {
+  margin-top: 12px;
+  color: var(--text-secondary, #64748b);
+}
+
+#google-logout-button[hidden] {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .header-auth {
+    justify-content: flex-start;
+    width: 100%;
+    margin-top: 12px;
+  }
+}
