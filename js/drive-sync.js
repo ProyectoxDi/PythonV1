@@ -209,6 +209,7 @@ window.ACADEMIA.DRIVE_SYNC = (function () {
     connected = false;
     folderId = null;
     fileId = null;
+    syncing = false;
     pendingSync = false;
     if (syncTimer) clearTimeout(syncTimer);
     syncTimer = null;
