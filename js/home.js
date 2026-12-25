@@ -6,6 +6,9 @@
 window.ACADEMIA = window.ACADEMIA || {};
 
 window.ACADEMIA.HOME = {
+  _unsubscribeAuth: null,
+  _syncStatusHandler: null,
+
   render: function () {
     const app = document.getElementById("app");
     if (!app) {
@@ -135,15 +138,27 @@ window.ACADEMIA.HOME = {
     }
 
     const auth = window.ACADEMIA.AUTH;
-    if (auth && typeof auth.subscribe === "function") {
-      auth.subscribe(renderAuthState);
+
+    // Evita acumular suscripciones y listeners al volver a la pantalla de inicio.
+    if (typeof this._unsubscribeAuth === "function") {
+      this._unsubscribeAuth();
+      this._unsubscribeAuth = null;
+    }
+    if (this._syncStatusHandler) {
+      document.removeEventListener("pythonapp:sync-status", this._syncStatusHandler);
+      this._syncStatusHandler = null;
     }
 
-    document.addEventListener("pythonapp:sync-status", function (event) {
+    if (auth && typeof auth.subscribe === "function") {
+      this._unsubscribeAuth = auth.subscribe(renderAuthState);
+    }
+
+    this._syncStatusHandler = function (event) {
       if (syncStatus && event.detail) {
         syncStatus.textContent = event.detail.message || "";
       }
-    });
+    };
+    document.addEventListener("pythonapp:sync-status", this._syncStatusHandler);
 
     loginButton.addEventListener("click", async function () {
       loginButton.disabled = true;
