@@ -21,6 +21,7 @@ window.ACADEMIA.DRIVE_SYNC = (function () {
   let connected = false;
   let syncTimer = null;
   let syncing = false;
+  let pendingSync = false;
   let lastLocalUpdatedAt = null;
   let lastRemoteModifiedTime = null;
   let status = "disconnected";
@@ -213,6 +214,14 @@ window.ACADEMIA.DRIVE_SYNC = (function () {
 
   function scheduleSync() {
     if (!isConnected()) return;
+
+    // Si ya existe una petición en curso, registramos que hay trabajo
+    // pendiente. No descartamos silenciosamente la nueva modificación.
+    if (syncing) {
+      pendingSync = true;
+      return;
+    }
+
     if (syncTimer) clearTimeout(syncTimer);
     syncTimer = setTimeout(function () {
       syncTimer = null;
@@ -223,12 +232,24 @@ window.ACADEMIA.DRIVE_SYNC = (function () {
   }
 
   async function syncNow() {
-    if (!isConnected() || syncing) return false;
+    if (!isConnected()) return false;
+    if (syncing) {
+      pendingSync = true;
+      return false;
+    }
+
     syncing = true;
+    pendingSync = false;
     setStatus("saving", "Guardando tu avance en Google Drive...");
 
+    let conflictDetected = false;
+    let uploadedUpdatedAt = null;
+
     try {
+      // Se conserva la versión exacta enviada. No debemos marcar como
+      // sincronizados cambios locales que ocurran durante la petición.
       const local = getLocalProgress();
+      const localSnapshotUpdatedAt = local.student.updatedAt;
       const metadata = await getFileMetadata();
       const remoteChanged = Boolean(
         lastRemoteModifiedTime &&
@@ -237,11 +258,11 @@ window.ACADEMIA.DRIVE_SYNC = (function () {
       );
       const localChanged = Boolean(
         lastLocalUpdatedAt &&
-        local.student.updatedAt !== lastLocalUpdatedAt
+        localSnapshotUpdatedAt !== lastLocalUpdatedAt
       );
 
       if (remoteChanged && localChanged) {
-        // No sobrescribir silenciosamente cambios hechos desde otro dispositivo.
+        conflictDetected = true;
         setStatus("conflict", "Hay cambios recientes desde otro dispositivo. Se conservó la copia local para evitar sobrescribir datos.");
         return false;
       }
@@ -249,20 +270,41 @@ window.ACADEMIA.DRIVE_SYNC = (function () {
       if (remoteChanged && !localChanged) {
         const remote = importRemoteProgress(await downloadContent());
         window.ACADEMIA.PROGRESS.importCurrentStudent(remote);
-      } else {
+      } else if (localChanged) {
         await uploadContent(JSON.stringify(local), false);
+        uploadedUpdatedAt = localSnapshotUpdatedAt;
       }
 
       const refreshed = await getFileMetadata();
       lastRemoteModifiedTime = refreshed.modifiedTime || lastRemoteModifiedTime;
-      lastLocalUpdatedAt = window.ACADEMIA.PROGRESS.exportCurrentStudent().student.updatedAt;
-      setStatus("synced", "Tu avance está sincronizado con Google Drive.");
-      return true;
+
+      const currentLocalUpdatedAt = window.ACADEMIA.PROGRESS
+        .exportCurrentStudent().student.updatedAt;
+
+      // Si se subió una instantánea, el punto de sincronización es esa
+      // instantánea, no una versión local posterior que aún no se subió.
+      lastLocalUpdatedAt = uploadedUpdatedAt || currentLocalUpdatedAt;
+
+      if (uploadedUpdatedAt && currentLocalUpdatedAt !== uploadedUpdatedAt) {
+        pendingSync = true;
+      }
+
+      setStatus("synced", pendingSync
+        ? "Se guardó una versión. Hay cambios nuevos pendientes de sincronización."
+        : "Tu avance está sincronizado con Google Drive.");
+      return !pendingSync;
     } catch (error) {
       setStatus("error", error.message || "No fue posible guardar el progreso.");
       throw error;
     } finally {
       syncing = false;
+
+      // Reintenta solo cuando hay una modificación nueva real. Un conflicto
+      // remoto requiere intervención y no debe producir un bucle de reintentos.
+      if (pendingSync && !conflictDetected && isConnected()) {
+        pendingSync = false;
+        scheduleSync();
+      }
     }
   }
 
@@ -274,6 +316,7 @@ window.ACADEMIA.DRIVE_SYNC = (function () {
     fileId = null;
     connected = false;
     syncing = false;
+    pendingSync = false;
     lastLocalUpdatedAt = null;
     lastRemoteModifiedTime = null;
     setStatus("disconnected", "Inicia sesión con Google para sincronizar tu avance.");
