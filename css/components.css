@@ -249,14 +249,21 @@
 }
 
 
+/* Dimensiones compartidas para controles superiores. */
+:root {
+  --header-control-height: 38px;
+  --header-control-padding-y: 8px;
+  --header-control-padding-x: 14px;
+}
+
 /* Botón compacto de acceso con Google */
 .google-login-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 9px;
-  min-height: 38px;
-  padding: 8px 14px;
+  min-height: var(--header-control-height);
+  padding: var(--header-control-padding-y) var(--header-control-padding-x);
   border-radius: 7px;
   font-size: 0.88rem;
   font-weight: 600;
@@ -273,7 +280,7 @@
 
 @media (max-width: 720px) {
   .google-login-button {
-    min-height: 38px;
+    min-height: var(--header-control-height);
     padding: 7px 12px;
     font-size: 0.84rem;
   }
