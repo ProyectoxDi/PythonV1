@@ -210,12 +210,12 @@ function onMessage(event){
 }
 $("boot").addEventListener("click",createFrame);
 $("stop").addEventListener("click",()=>{cleanup("iframe eliminado desde el anfitrión; Worker descartado.");log("stop: se solicitó destruir iframe y Worker. La interfaz anfitriona sigue activa.");});
-$("basic").addEventListener("click",()=>run('print("PythonV1 OK")\\nprint(sum(range(10)))'));
+$("basic").addEventListener("click",()=>run(['print("PythonV1 OK")','print(sum(range(10)))'].join("\n")));
 $("syntax").addEventListener("click",()=>run('if True print("error")'));
 $("output").addEventListener("click",()=>run('print("X" * 60000)'));
-$("input").addEventListener("click",()=>run('valor = input("No respondas; espera 15 segundos: ")\\nprint(valor)'));
-$("isolation").addEventListener("click",()=>run('pv1_secret_session = "NO_DEBE_PERSISTIR"\\nprint("Variable de prueba creada. Destruye el entorno, crea uno nuevo y ejecuta: print(pv1_secret_session)")'));
-$("loop").addEventListener("click",()=>run("while True:\\n    pass"));
+$("input").addEventListener("click",()=>run(['valor = input("No respondas; espera 15 segundos: ")','print(valor)'].join("\n")));
+$("isolation").addEventListener("click",()=>run(['pv1_secret_session = "NO_DEBE_PERSISTIR"','print("Variable de prueba creada. Destruye el entorno, crea uno nuevo y ejecuta: print(pv1_secret_session)")'].join("\n")));
+$("loop").addEventListener("click",()=>run(["while True:", "    pass"].join("\n")));
 $("custom-run").addEventListener("click",()=>run($("custom-code").value));
 $("input-send").addEventListener("click",()=>{
   if(pendingInput===null||!activeExecutionId)return;
