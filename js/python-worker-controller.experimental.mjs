@@ -159,7 +159,8 @@ export function createPythonWorkerRuntime(options = {}) {
             session.responseResolve?.(true);
             session.responseResolve = null;
             session.responseReject = null;
-            try { session.cancelUI?.(); } catch (_) {}
+            // El editor limpia el formulario después de recibir la confirmación.
+            // No llamar cancelUI aquí: cancelInput() invalidaría el submit pendiente.
             run.inputSession = null;
           }
           break;
@@ -199,6 +200,7 @@ export function createPythonWorkerRuntime(options = {}) {
       readyPromise = new Promise((resolve, reject) => {
         const timeoutId = setTimeout(() => {
           if (worker !== target || isReady) return;
+          target.removeEventListener("message", checkReady);
           target.terminate();
           worker = null;
           readyPromise = null;
