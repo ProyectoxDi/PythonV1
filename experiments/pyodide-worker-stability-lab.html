@@ -203,8 +203,8 @@ function onMessage(event){
       pendingInput=d.requestId;$("input-prompt").textContent=d.prompt||"Respuesta de input()";
       $("input-value").value="";$("input-panel").style.display="block";$("input-value").focus();break;
     case "input-accepted":pendingInput=null;$("input-panel").style.display="none";log("input-accepted: respuesta recibida.");break;
-    case "completed":log("completed: ejecución correcta.");activeExecutionId=0;status("prueba completada.");controls();break;
-    case "run-error":log("run-error: "+d.message);activeExecutionId=0;status("error de ejecución (esperado en algunas pruebas).");controls();break;
+    case "completed":pendingInput=null;$("input-panel").style.display="none";log("completed: ejecución correcta.");activeExecutionId=0;status("prueba completada.");controls();break;
+    case "run-error":pendingInput=null;$("input-panel").style.display="none";log("run-error: "+d.message);activeExecutionId=0;status("error de ejecución (esperado en algunas pruebas).");controls();break;
     case "worker-error":case "worker-create-error":log(d.type+": "+d.message);status("fallo del Worker.");controls();break;
   }
 }
