@@ -225,13 +225,18 @@ function onMessage(event){
   if(d.type==="worker-terminate-called"){
     log("worker-terminate-called: entorno="+d.environmentId+" worker="+d.workerId+" — "+d.message);
     if(stopVerificationPending){
-      if(stopWatchdog)clearTimeout(stopWatchdog);stopWatchdog=null;
-      if(port){port.postMessage({type:"HOST_ACK_TERMINATION"});port.close();port=null;}
-      stopVerificationPending=false;activeEnvironmentId=0;workerId="";
-      $("environment").textContent="Entorno: destruido; terminate() invocado.";
-      status("Worker.terminate() invocado; observando ausencia de mensajes tardíos al recrear.");
-      log("termination-instrumented: llamada a Worker.terminate() confirmada por el iframe.");
-      controls();
+      if(stopWatchdog)clearTimeout(stopWatchdog);
+      if(port)port.postMessage({type:"HOST_ACK_TERMINATION"});
+      log("termination-instrumented: llamada a Worker.terminate() confirmada por el iframe; comienza observación de mensajes tardíos (1500 ms).");
+      status("terminate() invocado; observando mensajes tardíos durante 1500 ms.");
+      stopWatchdog=setTimeout(()=>{
+        if(port){port.close();port=null;}
+        stopWatchdog=null;stopVerificationPending=false;activeEnvironmentId=0;workerId="";
+        $("environment").textContent="Entorno: destruido; ventana de observación completada.";
+        status("terminación instrumentada; ventana de observación completada.");
+        log("termination-observation-complete: 1500 ms sin mensajes posteriores del Worker.");
+        controls();
+      },1500);
     }
   }else if(stopVerificationPending&&d.type!=="iframe-pagehide"){
     log("late-message-after-stop: tipo="+d.type+" entorno="+d.environmentId+" worker="+d.workerId);
