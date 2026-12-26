@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PythonV1 — laboratorio de estabilidad Pyodide Worker</title>
+<style>
+:root{color-scheme:light dark}body{font:16px system-ui,sans-serif;max-width:1000px;margin:2rem auto;padding:0 1rem;line-height:1.5}
+button{padding:.65rem .85rem;margin:.25rem}button:disabled{opacity:.5}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#111827;color:#e5e7eb;padding:1rem;border-radius:8px;min-height:13rem;max-height:34rem;overflow:auto}
+.panel{border:1px solid #888;border-radius:10px;padding:1rem;margin:1rem 0}
+.warning{border-left:4px solid #d97706;padding:.75rem;background:#d9770618}
+#input-panel{display:none;padding:.75rem;border:1px solid #888;border-radius:8px}
+small{opacity:.8}
+</style>
+</head>
+<body>
+<h1>PythonV1 — fase 2: estabilidad y resistencia</h1>
+<p class="warning"><strong>Laboratorio experimental e independiente.</strong> No conectar a la aplicación, Firebase, Google Drive ni cuentas reales. No contiene credenciales ni datos de estudiantes. Pyodide 0.314.0 se descarga desde jsDelivr.</p>
+<p>Conserva el aislamiento probado: iframe <code>sandbox="allow-scripts"</code> sin <code>allow-same-origin</code>, Worker de módulos creado desde URL data:, y comunicación mediante MessageChannel.</p>
+<section class="panel">
+<h2>Entorno</h2>
+<button id="boot">Crear entorno / reiniciar</button>
+<button id="stop" disabled>Detener y destruir entorno</button>
+<p id="status" role="status" aria-live="polite">Estado: esperando.</p>
+<p id="environment">Entorno: no creado.</p>
+</section>
+<section class="panel">
+<h2>Pruebas funcionales</h2>
+<button id="basic" disabled>Python básico</button>
+<button id="syntax" disabled>Error de sintaxis + recuperación</button>
+<button id="output" disabled>Límite de salida (60.000 caracteres)</button>
+<button id="input" disabled>Timeout de input() (15 s)</button>
+<button id="isolation" disabled>Preparar prueba de aislamiento</button>
+<button id="loop" disabled>Bucle infinito</button>
+</section>
+<section class="panel">
+<h2>Registro de ciclos</h2>
+<p>Realiza tres veces: crear entorno → bucle infinito → detener → crear entorno → Python básico.</p>
+<p><strong>Ciclos completados:</strong> <span id="cycles">0 / 3</span></p>
+<button id="cycle" disabled>Marcar ciclo completado</button>
+<small>Marca un ciclo únicamente después de recrear el entorno y confirmar que Python básico funciona.</small>
+</section>
+<section class="panel">
+<h2>Entrada de Python</h2>
+<div id="input-panel">
+<label for="input-value" id="input-prompt">Respuesta de input()</label>
+<input id="input-value" autocomplete="off">
+<button id="input-send">Enviar respuesta</button>
+</div>
+</section>
+<section class="panel">
+<h2>Registro</h2>
+<button id="clear">Limpiar registro</button>
+<pre id="log" aria-live="polite">Registro del laboratorio…</pre>
+</section>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const CDN="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
+let frame=null,port=null,ready=false,pendingInput=null,watchdog=null;
+let executionCounter=0,activeExecutionId=0,cycles=0,outputChars=0,outputLimitSeen=false;
+function log(message){$("log").textContent+=String(message)+"\n";$("log").scrollTop=$("log").scrollHeight;}
+function status(message){$("status").textContent="Estado: "+message;}
+function controls(){
+  const live=Boolean(frame),canRun=ready&&!activeExecutionId;
+  $("boot").disabled=live;$("stop").disabled=!live;
+  for(const id of ["basic","syntax","output","input","isolation","loop"])$(id).disabled=!canRun;
+  $("cycle").disabled=!ready||cycles>=3;
+}
+function send(type,data={}){if(port)port.postMessage({type,...data});}
+function cleanup(message){
+  if(watchdog)clearTimeout(watchdog);watchdog=null;
+  pendingInput=null;$("input-panel").style.display="none";
+  if(port){port.close();port=null;}
+  if(frame){frame.remove();frame=null;}
+  ready=false;activeExecutionId=0;
+  $("environment").textContent="Entorno: destruido.";
+  controls();status(message||"entorno destruido.");
+}
+function createFrame(){
+  if(frame)return;
+  $("log").textContent="";outputChars=0;outputLimitSeen=false;
+  status("creando iframe opaco…");$("environment").textContent="Entorno: inicializando.";
+  frame=document.createElement("iframe");
+  frame.setAttribute("sandbox","allow-scripts");frame.title="Pyodide aislado";
+  frame.style.cssText="width:1px;height:1px;position:absolute;left:-10000px;border:0";
+  frame.srcdoc=`<!doctype html><meta charset="utf-8"><script>
+  "use strict";
+  let worker=null,channel=null;
+  function report(type,data={}){if(channel)channel.postMessage({type,...data});}
+  function workerMain(){
+    "use strict";
+    const CDN="${CDN}";
+    const MAX_CODE=65536,MAX_OUTPUT=50000;
+    let pyodide=null,currentId=0,outputSize=0,inputId=0;
+    const pendingInput=new Map();
+    function post(type,data={}){self.postMessage({type,executionId:currentId,...data});}
+    function output(value,stream){
+      const text=String(value??""),available=Math.max(0,MAX_OUTPUT-outputSize);
+      const chunk=text.slice(0,available);outputSize+=chunk.length;
+      if(chunk)post("output",{text:chunk,stream:stream||"stdout"});
+      if(text.length>available)post("output-limit",{});
+    }
+    function requestInput(promptText){
+      const requestId=++inputId;
+      return new Promise((resolve,reject)=>{
+        const timeout=setTimeout(()=>{pendingInput.delete(requestId);reject(new Error("input() agotó el tiempo de espera (15 s)."));},15000);
+        pendingInput.set(requestId,{resolve(value){clearTimeout(timeout);resolve(value);},reject(error){clearTimeout(timeout);reject(error);}});
+        post("input-request",{requestId,prompt:String(promptText??"")});
+      });
+    }
+    async function initialize(){
+      try{
+        const mod=await import(CDN+"pyodide.mjs");
+        if(typeof mod.loadPyodide!=="function")throw new Error("No se encontró loadPyodide().");
+        const jspi=typeof WebAssembly.Suspending==="function"&&typeof WebAssembly.promising==="function";
+        pyodide=await mod.loadPyodide({indexURL:CDN});
+        pyodide.setStdout({batched:value=>output(value,"stdout")});
+        pyodide.setStderr({batched:value=>output(value,"stderr")});
+        pyodide.globals.set("__pv1_input_request",requestInput);
+        pyodide.runPython("from pyodide.ffi import run_sync\\nimport builtins\\ndef __pv1_input__(prompt=''):\\n    return run_sync(__pv1_input_request(str(prompt)))\\nbuiltins.input = __pv1_input__\\ninput = __pv1_input__");
+        post("ready",{jspi,origin:self.origin,secure:self.isSecureContext,pyodideVersion:pyodide.version});
+      }catch(error){post("init-error",{message:error?.stack||error?.message||String(error)});}
+    }
+    const readyPromise=initialize();
+    self.addEventListener("message",async event=>{
+      const d=event.data||{};
+      if(d.type==="input-response"){
+        const item=pendingInput.get(d.requestId);
+        if(!item||d.executionId!==currentId)return;
+        pendingInput.delete(d.requestId);item.resolve(String(d.value??""));post("input-accepted",{requestId:d.requestId});return;
+      }
+      if(d.type!=="run"||currentId!==0)return;
+      if(typeof d.code!=="string"||d.code.length>MAX_CODE){post("run-error",{message:"Código inválido o superior a 64 KB."});return;}
+      currentId=Number(d.executionId);outputSize=0;
+      try{
+        post("run-stage",{stage:"accepted",message:"Worker aceptó la ejecución."});
+        await readyPromise;if(!pyodide)throw new Error("Pyodide no se inicializó.");
+        post("run-stage",{stage:"package-scan",message:"Analizando imports."});
+        await pyodide.loadPackagesFromImports(d.code);
+        pyodide.globals.set("__pv1_source",d.code);
+        post("run-stage",{stage:"python-start",message:"Iniciando runPythonAsync()."});
+        await pyodide.runPythonAsync("exec(__pv1_source)");
+        post("run-stage",{stage:"python-done",message:"runPythonAsync() terminó."});
+        post("completed",{});
+      }catch(error){post("run-error",{message:error?.stack||error?.message||String(error)});}
+      finally{
+        for(const [id,item] of pendingInput){item.reject(new Error("La ejecución finalizó."));pendingInput.delete(id);}
+        currentId=0;
+      }
+    });
+  }
+  function makeWorker(){
+    const source="("+workerMain.toString()+")();";
+    const url="data:text/javascript;charset=utf-8,"+encodeURIComponent(source);
+    worker=new Worker(url,{type:"module",name:"pythonv1-pyodide-stability"});
+    worker.onmessage=e=>report(e.data?.type||"worker-message",e.data||{});
+    worker.onerror=e=>report("worker-error",{message:e.message||"Error de Worker"});
+  }
+  addEventListener("message",function connect(e){
+    if(e.source!==parent||e.data?.type!=="CONNECT"||e.ports.length!==1)return;
+    removeEventListener("message",connect);channel=e.ports[0];
+    channel.onmessage=e=>{if(worker)worker.postMessage(e.data);else report("worker-unavailable",{});};
+    channel.start();
+    report("iframe-context",{origin:self.origin,locationOrigin:location.origin,secure:self.isSecureContext});
+    try{makeWorker();}catch(error){report("worker-create-error",{message:error.message});}
+  });
+  addEventListener("pagehide",()=>{if(worker)worker.terminate();if(channel)channel.close();});
+  <\/script>`;
+  frame.addEventListener("load",()=>{
+    if(!frame)return;
+    const pair=new MessageChannel();port=pair.port1;port.onmessage=onMessage;port.start();
+    frame.contentWindow.postMessage({type:"CONNECT"},"*",[pair.port2]);
+    watchdog=setTimeout(()=>{log("ERROR: inicialización agotada.");cleanup("timeout de inicialización.");},120000);
+  },{once:true});
+  document.body.appendChild(frame);controls();
+}
+function run(code){
+  if(!ready||activeExecutionId)return;
+  activeExecutionId=++executionCounter;send("run",{executionId:activeExecutionId,code});
+  status("ejecutando prueba "+activeExecutionId+"…");controls();
+}
+function onMessage(event){
+  const d=event.data||{};
+  switch(d.type){
+    case "iframe-context":log("iframe-context: "+JSON.stringify(d));break;
+    case "ready":
+      if(watchdog)clearTimeout(watchdog);watchdog=null;ready=true;
+      $("environment").textContent="Entorno: Pyodide "+d.pyodideVersion+" listo; JSPI="+d.jspi;
+      log("pyodide-ready: "+JSON.stringify(d));controls();status("Pyodide listo.");break;
+    case "init-error":log("init-error: "+d.message);status("error de inicialización.");break;
+    case "run-stage":log("run-stage: "+d.stage+" — "+d.message);break;
+    case "output":
+      outputChars+=d.text.length;
+      log("["+d.stream+"] "+d.text);
+      break;
+    case "output-limit":outputLimitSeen=true;log("output-limit: se alcanzó el límite de 50.000 caracteres.");break;
+    case "input-request":
+      pendingInput=d.requestId;$("input-prompt").textContent=d.prompt||"Respuesta de input()";
+      $("input-value").value="";$("input-panel").style.display="block";$("input-value").focus();break;
+    case "input-accepted":pendingInput=null;$("input-panel").style.display="none";log("input-accepted: respuesta recibida.");break;
+    case "completed":log("completed: ejecución correcta.");activeExecutionId=0;status("prueba completada.");controls();break;
+    case "run-error":log("run-error: "+d.message);activeExecutionId=0;status("error de ejecución (esperado en algunas pruebas).");controls();break;
+    case "worker-error":case "worker-create-error":log(d.type+": "+d.message);status("fallo del Worker.");controls();break;
+  }
+}
+$("boot").addEventListener("click",createFrame);
+$("stop").addEventListener("click",()=>{cleanup("iframe eliminado desde el anfitrión; Worker descartado.");log("stop: se solicitó destruir iframe y Worker. La interfaz anfitriona sigue activa.");});
+$("basic").addEventListener("click",()=>run('print("PythonV1 OK")\\nprint(sum(range(10)))'));
+$("syntax").addEventListener("click",()=>run('if True print("error")'));
+$("output").addEventListener("click",()=>run('print("X" * 60000)'));
+$("input").addEventListener("click",()=>run('valor = input("No respondas; espera 15 segundos: ")\\nprint(valor)'));
+$("isolation").addEventListener("click",()=>run('pv1_secret_session = "NO_DEBE_PERSISTIR"\\nprint("Variable de prueba creada. Destruye el entorno, crea uno nuevo y ejecuta: print(pv1_secret_session)")'));
+$("loop").addEventListener("click",()=>run("while True:\\n    pass"));
+$("input-send").addEventListener("click",()=>{
+  if(pendingInput===null||!activeExecutionId)return;
+  send("input-response",{requestId:pendingInput,executionId:activeExecutionId,value:$("input-value").value});
+});
+$("input-value").addEventListener("keydown",e=>{if(e.key==="Enter")$("input-send").click();});
+$("cycle").addEventListener("click",()=>{
+  if(!ready||cycles>=3)return;
+  cycles++;$("cycles").textContent=cycles+" / 3";log("cycle-check: ciclo "+cycles+" de 3 marcado por el operador.");controls();
+});
+$("clear").addEventListener("click",()=>{$("log").textContent="";outputChars=0;outputLimitSeen=false;});
+controls();
+</script>
+</body>
+</html>
