@@ -1,0 +1,40 @@
+# Nota de seguridad — experimento Pyodide Worker
+
+Estado: experimental; no apto para integrar ni desplegar.
+
+## Hallazgo de arquitectura
+
+El runtime actual ejecuta Pyodide dentro de un iframe con:
+
+- `sandbox="allow-scripts"`
+- ausencia de `allow-same-origin`, por lo que el documento tiene origen opaco
+- canal privado `MessageChannel` con la página anfitriona
+
+El prototipo `python-worker-controller.experimental.mjs` crea el Worker desde el contexto de la página principal. Un Worker hereda el origen de su creador: no hereda automáticamente el aislamiento de origen opaco del iframe actual. Además, el entorno Worker dispone de APIs como `fetch`. Pyodide expone interoperabilidad JavaScript, por lo que el código ejecutado no debe considerarse confinado al mismo nivel que el iframe actual.
+
+Esto podría ampliar la superficie de ataque hacia recursos del mismo origen. El controlador se marca explícitamente como no apto para código de estudiantes y no debe conectarse a `index.html`.
+
+## Arquitectura que debe investigarse
+
+Mantener el iframe sandboxed como frontera de seguridad y evaluar un Worker creado desde dentro de ese iframe. Antes de adoptarlo hay que verificar en navegadores reales:
+
+1. Si el navegador permite crear el Worker desde el iframe de origen opaco.
+2. Si el Worker hereda efectivamente el origen opaco y no puede leer recursos autenticados del origen anfitrión.
+3. Si la carga de Pyodide desde CDN funciona con el Worker de módulo y las políticas CORS/CSP.
+4. Si JSPI está disponible en ese Worker.
+5. Si `input()` funciona mediante un puente de mensajes con la página anfitriona.
+6. Si eliminar el iframe termina también el Worker y toda ejecución bloqueada.
+
+Si el navegador no permite mantener esa frontera, no se debe debilitar el sandbox para hacer funcionar el Worker. Se debe conservar el runtime iframe actual y evaluar una estrategia alternativa.
+
+## Controles y límites
+
+- Mantener 64 KB como máximo de código y 50.000 caracteres de salida.
+- El límite de salida no detiene CPU ni memoria.
+- El timeout del controlador experimental no constituye una protección hasta validar terminación y recuperación en navegador.
+- No exponer tokens OAuth ni credenciales al Worker.
+- No confiar en resultados generados por el cliente como calificaciones oficiales.
+
+## Criterio de aceptación
+
+No integrar ni desplegar hasta demostrar con pruebas reproducibles que el Worker queda dentro de la frontera de aislamiento del iframe y que se conservan Blockly, Python, paquetes, `input()`, detención y reinicio.
