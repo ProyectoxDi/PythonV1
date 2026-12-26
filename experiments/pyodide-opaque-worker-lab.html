@@ -91,7 +91,7 @@ function createFrame(){
         pyodide.setStdout({batched:value=>output(value,"stdout")});
         pyodide.setStderr({batched:value=>output(value,"stderr")});
         pyodide.globals.set("__pv1_input_request",requestInput);
-        pyodide.runPython("from pyodide.ffi import run_sync\\nimport builtins\\ndef __pv1_input__(prompt=''):\\n    return run_sync(__pv1_input_request(str(prompt)))\\nbuiltins.input = __pv1_input__\\ninput = __pv1_input__");
+        pyodide.runPython("from pyodide.ffi import run_sync\nimport builtins\ndef __pv1_input__(prompt=''):\n    return run_sync(__pv1_input_request(str(prompt)))\nbuiltins.input = __pv1_input__\ninput = __pv1_input__");
         post("ready",{jspi,origin:self.origin,secure:self.isSecureContext,pyodideVersion:pyodide.version});
       }catch(error){post("init-error",{message:error?.stack||error?.message||String(error)});}
     }
@@ -171,9 +171,9 @@ function run(code){
   status("ejecutando Python (id "+activeExecutionId+")…");
 }
 $("boot").addEventListener("click",createFrame);
-$("basic").addEventListener("click",()=>run('print("Hola desde Pyodide en Worker")\\nprint(sum(range(10)))'));
-$("input").addEventListener("click",()=>run('nombre = input("Escribe tu nombre: ")\\nprint("Hola,", nombre)'));
-$("loop").addEventListener("click",()=>run("while True:\\n    pass"));
+$("basic").addEventListener("click",()=>run('print("Hola desde Pyodide en Worker")\nprint(sum(range(10)))'));
+$("input").addEventListener("click",()=>run('nombre = input("Escribe tu nombre: ")\nprint("Hola,", nombre)'));
+$("loop").addEventListener("click",()=>run("while True:\n    pass"));
 $("input-send").addEventListener("click",()=>{
   if(pendingInput===null||!activeExecutionId)return;
   send("input-response",{requestId:pendingInput,executionId:activeExecutionId,value:$("input-value").value});
