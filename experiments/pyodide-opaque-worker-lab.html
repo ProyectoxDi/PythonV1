@@ -108,10 +108,16 @@ function createFrame(){
       if(typeof data.code!=="string"||data.code.length>MAX_CODE){post("run-error",{message:"Código inválido o superior a 64 KB."});return;}
       currentId=Number(data.executionId);outputSize=0;
       try{
+        post("run-stage",{stage:"accepted",message:"El Worker recibió la ejecución."});
+        post("run-stage",{stage:"waiting-ready",message:"Comprobando disponibilidad de Pyodide."});
         await readyPromise;if(!pyodide)throw new Error("Pyodide no se inicializó.");
+        post("run-stage",{stage:"package-scan",message:"Analizando imports y dependencias."});
         await pyodide.loadPackagesFromImports(data.code);
+        post("run-stage",{stage:"package-scan-done",message:"Análisis de dependencias terminado."});
         pyodide.globals.set("__pv1_source",data.code);
+        post("run-stage",{stage:"python-start",message:"Iniciando runPythonAsync()."});
         await pyodide.runPythonAsync("exec(__pv1_source)");
+        post("run-stage",{stage:"python-done",message:"runPythonAsync() terminó."});
         post("completed",{});
       }catch(error){post("run-error",{message:error?.stack||error?.message||String(error)});}
       finally{
@@ -152,6 +158,10 @@ function onMessage(event){
       log(data.jspi?"JSPI detectado en Worker.":"ADVERTENCIA: JSPI no está disponible en este Worker.");
       status("Pyodide "+data.pyodideVersion+" listo.");controls();break;
     case "init-error":log("init-error: "+data.message);status("error al inicializar Pyodide.");break;
+    case "run-stage":
+      log("run-stage: "+data.stage+" — "+data.message);
+      status(data.message);
+      break;
     case "output":log("["+data.stream+"] "+data.text);break;
     case "output-limit":log("ADVERTENCIA: límite de salida de 50.000 caracteres.");break;
     case "input-request":
