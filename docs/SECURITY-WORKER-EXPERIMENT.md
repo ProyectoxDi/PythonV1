@@ -38,3 +38,18 @@ Si el navegador no permite mantener esa frontera, no se debe debilitar el sandbo
 ## Criterio de aceptación
 
 No integrar ni desplegar hasta demostrar con pruebas reproducibles que el Worker queda dentro de la frontera de aislamiento del iframe y que se conservan Blockly, Python, paquetes, `input()`, detención y reinicio.
+
+
+## Prueba de capacidad añadida
+
+Se añadió `experiments/opaque-iframe-worker-test.html`, una página de laboratorio independiente que:
+
+- crea un iframe con `sandbox="allow-scripts"` y sin `allow-same-origin`;
+- informa el origen observado por el iframe;
+- intenta crear un Worker desde un Blob dentro del iframe;
+- informa el origen observado por el Worker y la disponibilidad de algunas APIs;
+- permite eliminar el iframe desde el documento anfitrión.
+
+La prueba no carga Pyodide, no ejecuta código de estudiantes, no usa credenciales y no accede a Google, Firebase ni Drive. Debe servirse desde un entorno de prueba y abrirse manualmente en los navegadores objetivo. Un resultado satisfactorio solo valida la creación básica del Worker; no demuestra todavía que Pyodide, JSPI, paquetes, `input()`, terminación de bucles ni la política CSP funcionen correctamente.
+
+**Estado:** el archivo se ha añadido al repositorio, pero no se ha ejecutado en un navegador real. Por tanto, no existe todavía evidencia de compatibilidad.
