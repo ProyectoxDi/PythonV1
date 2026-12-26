@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>PythonV1 — laboratorio Pyodide en Worker opaco</title>
+  <style>
+    body{font:16px system-ui,sans-serif;max-width:960px;margin:2rem auto;padding:0 1rem;line-height:1.5}
+    button{padding:.65rem 1rem;margin:.25rem}
+    button:disabled{opacity:.5}
+    pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#111827;color:#e5e7eb;padding:1rem;border-radius:8px;min-height:12rem}
+    .warning{border-left:4px solid #b45309;padding:.75rem;background:#fffbeb}
+    .controls{display:flex;flex-wrap:wrap;gap:.35rem}
+    code{overflow-wrap:anywhere}
+  </style>
+</head>
+<body>
+  <h1>PythonV1 — Pyodide en Worker de origen opaco</h1>
+  <p class="warning"><strong>Laboratorio aislado.</strong> No conectar a la aplicación. No utiliza credenciales, Firebase, Google Drive ni datos de estudiantes. Descarga Pyodide 0.314.0 desde jsDelivr.</p>
+  <p>El Worker clásico se crea desde un Blob dentro de un iframe <code>sandbox="allow-scripts"</code>, sin <code>allow-same-origin</code>. La prueba verifica carga, salida, <code>input()</code> y detención mediante eliminación del iframe.</p>
+  <div class="controls">
+    <button id="boot">1. Crear entorno y cargar Pyodide</button>
+    <button id="basic" disabled>2. Ejecutar Python</button>
+    <button id="input" disabled>3. Probar input()</button>
+    <button id="loop" disabled>4. Iniciar bucle infinito</button>
+    <button id="stop" disabled>Detener / eliminar iframe</button>
+  </div>
+  <p id="status" role="status" aria-live="polite">Estado: esperando.</p>
+  <pre id="log" aria-live="polite">Registro del laboratorio…</pre>
+  <script>
+    "use strict";
+    const $ = (id) => document.getElementById(id);
+    const logNode = $("log");
+    let frame = null;
+    let port = null;
+    let ready = false;
+    let pendingInput = null;
+    let watchdog = null;
+    let executionCounter = 0;
+
+    function log(message) {
+      logNode.textContent += String(message) + "\n";
+      logNode.scrollTop = logNode.scrollHeight;
+    }
+    function setStatus(message) { $("status").textContent = "Estado: " + message; }
+    function setControls() {
+      $("boot").disabled = Boolean(frame);
+      $("basic").disabled = !ready;
+      $("input").disabled = !ready;
+      $("loop").disabled = !ready;
+      $("stop").disabled = !frame;
+    }
+    function send(type, data = {}) {
+      if (port) port.postMessage({type, ...data});
+    }
+    function cleanup(reason) {
+      if (watchdog) clearTimeout(watchdog);
+      watchdog = null;
+      pendingInput = null;
+      ready = false;
+      if (port) { port.close(); port = null; }
+      if (frame) { frame.remove(); frame = null; }
+      setControls();
+      setStatus(reason || "iframe eliminado; entorno liberado.");
+    }
+
+    function createFrame() {
+      logNode.textContent = "";
+      setStatus("creando iframe con origen opaco…");
+      frame = document.createElement("iframe");
+      frame.setAttribute("sandbox", "allow-scripts");
+      frame.setAttribute("title", "Entorno aislado Pyodide");
+      frame.style.cssText = "width:1px;height:1px;position:absolute;left:-10000px;border:0";
+      frame.srcdoc = `<!doctype html><meta charset="utf-8"><script>
+        "use strict";
+        let worker = null;
+        let channel = null;
+        let activeExecution = 0;
+        let inputCounter = 0;
+        const pending = new Map();
+        function report(type, data={}) {
+          if (channel) channel.postMessage({type, ...data});
+        }
+        function makeWorker() {
+          const workerSource = `
+            "use strict";
+            const CDN = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
+            const MAX_CODE = 65536;
+            const MAX_OUTPUT = 50000;
+            let pyodide = null;
+            let currentId = 0;
+            let outputSize = 0;
+            let inputId = 0;
+            const pendingInput = new Map();
+            function post(type, data={}) {
+              self.postMessage({type, executionId:currentId, ...data});
+            }
+            function output(text, stream="stdout") {
+              const value = String(text ?? "");
+              const available = Math.max(0, MAX_OUTPUT-outputSize);
+              const chunk = value.slice(0, available);
+              outputSize += chunk.length;
+              if (chunk) post("output", {text:chunk, stream});
+              if (value.length > available) post("output-limit", {});
+            }
+            function requestInput(prompt) {
+              const requestId = ++inputId;
+              return new Promise((resolve, reject) => {
+                const timeout = setTimeout(() => {
+                  pendingInput.delete(requestId);
+                  reject(new Error("input() agotó el tiempo de espera (15 s)."));
+                }, 15000);
+                pendingInput.set(requestId, {resolve(value){clearTimeout(timeout);resolve(value);}, reject(error){clearTimeout(timeout);reject(error);}});
+                post("input-request", {requestId, prompt:String(prompt ?? "")});
+              });
+            }
+            async function initialize() {
+              try {
+                if (typeof importScripts !== "function") throw new Error("importScripts no está disponible.");
+                importScripts(CDN + "pyodide.js");
+                if (typeof loadPyodide !== "function") throw new Error("No se encontró loadPyodide() en el bundle clásico.");
+                const jspi = typeof WebAssembly.Suspending === "function" && typeof WebAssembly.promising === "function";
+                pyodide = await loadPyodide({indexURL:CDN});
+                pyodide.setStdout({batched:s => output(s, "stdout")});
+                pyodide.setStderr({batched:s => output(s, "stderr")});
+                pyodide.globals.set("__pv1_input_request", requestInput);
+                pyodide.runPython(`
+from pyodide.ffi import run_sync
+import builtins
+def __pv1_input__(prompt=""):
+    return run_sync(__pv1_input_request(str(prompt)))
+builtins.input = __pv1_input__
+input = __pv1_input__
+`);
+                post("ready", {jspi, origin:self.origin, secure:self.isSecureContext, pyodideVersion:pyodide.version});
+              } catch (error) {
+                post("init-error", {message:error?.stack || error?.message || String(error)});
+              }
+            }
+            const readyPromise = initialize();
+            self.addEventListener("message", async event => {
+              const data = event.data || {};
+              if (data.type === "input-response") {
+                const item = pendingInput.get(data.requestId);
+                if (!item || data.executionId !== currentId) return;
+                pendingInput.delete(data.requestId);
+                item.resolve(String(data.value ?? ""));
+                post("input-accepted", {requestId:data.requestId});
+                return;
+              }
+              if (data.type !== "run" || currentId !== 0) return;
+              if (typeof data.code !== "string" || data.code.length > MAX_CODE) {
+                post("run-error", {message:"Código inválido o superior a 64 KB."});
+                return;
+              }
+              currentId = Number(data.executionId);
+              outputSize = 0;
+              try {
+                await readyPromise;
+                if (!pyodide) throw new Error("Pyodide no se inicializó.");
+                await pyodide.loadPackagesFromImports(data.code);
+                pyodide.globals.set("__pv1_source", data.code);
+                await pyodide.runPythonAsync("exec(__pv1_source)");
+                post("completed", {});
+              } catch (error) {
+                post("run-error", {message:error?.stack || error?.message || String(error)});
+              } finally {
+                for (const [id, item] of pendingInput) {
+                  item.reject(new Error("La ejecución finalizó."));
+                  pendingInput.delete(id);
+                }
+                currentId = 0;
+              }
+            });
+          `;
+          const blob = new Blob([workerSource], {type:"text/javascript"});
+          const url = URL.createObjectURL(blob);
+          try { worker = new Worker(url, {name:"pythonv1-pyodide-lab"}); }
+          finally { URL.revokeObjectURL(url); }
+          worker.onmessage = event => {
+            const data = event.data || {};
+            if (data.type === "ready") {
+              report("ready", data);
+            } else if (data.type === "init-error") {
+              report("init-error", data);
+            } else if (data.type === "output") {
+              report("output", data);
+            } else if (data.type === "output-limit") {
+              report("output-limit", data);
+            } else if (data.type === "input-request") {
+              report("input-request", data);
+            } else if (data.type === "input-accepted") {
+              report("input-accepted", data);
+            } else if (data.type === "completed" || data.type === "run-error") {
+              report(data.type, data);
+            }
+          };
+          worker.onerror = event => report("worker-error", {message:event.message || "Error de Worker"});
+        }
+        addEventListener("message", function connect(event) {
+          if (event.source !== parent || event.data?.type !== "CONNECT" || event.ports.length !== 1) return;
+          removeEventListener("message", connect);
+          channel = event.ports[0];
+          channel.start();
+          report("iframe-context", {origin:self.origin, locationOrigin:location.origin, secure:self.isSecureContext});
+          try { makeWorker(); } catch(error) { report("worker-create-error", {message:error.message}); }
+        });
+        addEventListener("pagehide", () => {
+          if (worker) worker.terminate();
+          for (const item of pending.values()) item.reject(new Error("iframe cerrado"));
+          if (channel) channel.close();
+        });
+      <\/script>`;
+      frame.addEventListener("load", () => {
+        const pair = new MessageChannel();
+        port = pair.port1;
+        port.onmessage = onMessage;
+        port.start();
+        frame.contentWindow.postMessage({type:"CONNECT"}, "*", [pair.port2]);
+        watchdog = setTimeout(() => {
+          log("ERROR: tiempo de inicialización agotado. Revisar consola, red, CORS y CSP.");
+          cleanup("falló el tiempo de inicialización.");
+        }, 120000);
+      }, {once:true});
+      document.body.appendChild(frame);
+      setControls();
+    }
+
+    function onMessage(event) {
+      const data = event.data || {};
+      switch (data.type) {
+        case "iframe-context":
+          log("iframe-context: " + JSON.stringify(data));
+          break;
+        case "ready":
+          if (watchdog) clearTimeout(watchdog);
+          watchdog = null;
+          ready = true;
+          log("pyodide-ready: " + JSON.stringify(data));
+          log(data.jspi ? "JSPI detectado en Worker." : "ADVERTENCIA: JSPI no está disponible en este Worker.");
+          setStatus("Pyodide " + data.pyodideVersion + " listo.");
+          setControls();
+          break;
+        case "init-error":
+          log("init-error: " + (data.message || "error desconocido"));
+          setStatus("error al inicializar Pyodide.");
+          break;
+        case "output":
+          log("[" + (data.stream || "stdout") + "] " + data.text);
+          break;
+        case "output-limit":
+          log("ADVERTENCIA: se alcanzó el límite de salida de 50.000 caracteres.");
+          break;
+        case "input-request":
+          if (pendingInput) {
+            log("ERROR: llegó una segunda solicitud input() simultánea.");
+            break;
+          }
+          pendingInput = data.requestId;
+          log("input-request: " + (data.prompt || ""));
+          const answer = prompt(data.prompt || "Python input()");
+          if (answer === null) {
+            log("input cancelado por el operador.");
+            cleanup("prueba input cancelada; iframe eliminado.");
+          } else {
+            send("input-response", {requestId:data.requestId, executionId:activeExecutionId, value:answer});
+          }
+          break;
+        case "input-accepted":
+          pendingInput = null;
+          log("input-accepted: respuesta entregada al Worker.");
+          break;
+        case "completed":
+          log("completed: ejecución terminada correctamente.");
+          activeExecutionId = 0;
+          setStatus("ejecución completada.");
+          break;
+        case "run-error":
+          log("run-error: " + data.message);
+          activeExecutionId = 0;
+          setStatus("error durante la ejecución.");
+          break;
+        case "worker-error":
+        case "worker-create-error":
+          log(data.type + ": " + data.message);
+          setStatus("falló el Worker.");
+          break;
+      }
+    }
+
+    let activeExecutionId = 0;
+    function run(code) {
+      if (!ready || activeExecutionId) return;
+      activeExecutionId = ++executionCounter;
+      send("run", {executionId:activeExecutionId, code});
+      setStatus("ejecutando Python (id " + activeExecutionId + ")…");
+    }
+    $("boot").addEventListener("click", createFrame);
+    $("basic").addEventListener("click", () => run('print("Hola desde Pyodide en Worker")\nprint(sum(range(10)))'));
+    $("input").addEventListener("click", () => run('nombre = input("Escribe tu nombre: ")\nprint("Hola,", nombre)'));
+    $("loop").addEventListener("click", () => run('while True:\n    pass'));
+    $("stop").addEventListener("click", () => {
+      cleanup("iframe eliminado desde el anfitrión; Worker descartado.");
+      activeExecutionId = 0;
+      log("Detención solicitada. La interfaz anfitriona sigue respondiendo.");
+    });
+    setControls();
+  </script>
+</body>
+</html>
