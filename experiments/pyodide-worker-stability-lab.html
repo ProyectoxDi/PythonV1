@@ -33,6 +33,9 @@ small{opacity:.8}
 <button id="input" disabled>Timeout de input() (15 s)</button>
 <button id="isolation" disabled>Preparar prueba de aislamiento</button>
 <button id="loop" disabled>Bucle infinito</button>
+<label for="custom-code">Código Python manual</label><br>
+<textarea id="custom-code" rows="4" style="width:98%" spellcheck="false">print("Prueba manual")</textarea><br>
+<button id="custom-run" disabled>Ejecutar código manual</button>
 </section>
 <section class="panel">
 <h2>Registro de ciclos</h2>
@@ -65,7 +68,7 @@ function status(message){$("status").textContent="Estado: "+message;}
 function controls(){
   const live=Boolean(frame),canRun=ready&&!activeExecutionId;
   $("boot").disabled=live;$("stop").disabled=!live;
-  for(const id of ["basic","syntax","output","input","isolation","loop"])$(id).disabled=!canRun;
+  for(const id of ["basic","syntax","output","input","isolation","loop","custom-run"])$(id).disabled=!canRun;
   $("cycle").disabled=!ready||cycles>=3;
 }
 function send(type,data={}){if(port)port.postMessage({type,...data});}
@@ -213,6 +216,7 @@ $("output").addEventListener("click",()=>run('print("X" * 60000)'));
 $("input").addEventListener("click",()=>run('valor = input("No respondas; espera 15 segundos: ")\\nprint(valor)'));
 $("isolation").addEventListener("click",()=>run('pv1_secret_session = "NO_DEBE_PERSISTIR"\\nprint("Variable de prueba creada. Destruye el entorno, crea uno nuevo y ejecuta: print(pv1_secret_session)")'));
 $("loop").addEventListener("click",()=>run("while True:\\n    pass"));
+$("custom-run").addEventListener("click",()=>run($("custom-code").value));
 $("input-send").addEventListener("click",()=>{
   if(pendingInput===null||!activeExecutionId)return;
   send("input-response",{requestId:pendingInput,executionId:activeExecutionId,value:$("input-value").value});
