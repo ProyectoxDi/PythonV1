@@ -15,7 +15,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#111827;color:#e5e7eb
 <body>
 <h1>PythonV1 — Pyodide en Worker de origen opaco</h1>
 <p class="warning"><strong>Laboratorio aislado.</strong> No conectar a la aplicación. No utiliza credenciales, Firebase, Google Drive ni datos de estudiantes. Descarga Pyodide 0.314.0 desde jsDelivr.</p>
-<p>El Worker clásico se crea desde un Blob dentro de un iframe <code>sandbox="allow-scripts"</code>, sin <code>allow-same-origin</code>. Se comprueba carga, ejecución, <code>input()</code> y terminación al eliminar el iframe.</p>
+<p>El Worker de módulos se crea desde una URL data: dentro de un iframe <code>sandbox="allow-scripts"</code>, sin <code>allow-same-origin</code>. Se comprueba carga, ejecución, <code>input()</code> y terminación al eliminar el iframe.</p>
 <div>
 <button id="boot">1. Crear entorno y cargar Pyodide</button>
 <button id="basic" disabled>2. Ejecutar Python</button>
@@ -84,10 +84,10 @@ function createFrame(){
     }
     async function initialize(){
       try{
-        importScripts(CDN+"pyodide.js");
-        if(typeof loadPyodide!=="function")throw new Error("No se encontró loadPyodide() en pyodide.js.");
+        const pyodideModule=await import(CDN+"pyodide.mjs");
+        if(typeof pyodideModule.loadPyodide!=="function")throw new Error("No se encontró loadPyodide() en pyodide.mjs.");
         const jspi=typeof WebAssembly.Suspending==="function"&&typeof WebAssembly.promising==="function";
-        pyodide=await loadPyodide({indexURL:CDN});
+        pyodide=await pyodideModule.loadPyodide({indexURL:CDN});
         pyodide.setStdout({batched:value=>output(value,"stdout")});
         pyodide.setStderr({batched:value=>output(value,"stderr")});
         pyodide.globals.set("__pv1_input_request",requestInput);
@@ -122,9 +122,8 @@ function createFrame(){
   }
   function makeWorker(){
     const source="("+workerMain.toString()+")();";
-    const url=URL.createObjectURL(new Blob([source],{type:"text/javascript"}));
-    try{worker=new Worker(url,{name:"pythonv1-pyodide-lab"});}
-    finally{URL.revokeObjectURL(url);}
+    const url="data:text/javascript;charset=utf-8,"+encodeURIComponent(source);
+    worker=new Worker(url,{type:"module",name:"pythonv1-pyodide-lab"});
     worker.onmessage=event=>report(event.data?.type||"worker-message",event.data||{});
     worker.onerror=event=>report("worker-error",{message:event.message||"Error de Worker"});
   }
