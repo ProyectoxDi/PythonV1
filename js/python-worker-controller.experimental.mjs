@@ -1,7 +1,11 @@
 /*
  * PythonV1 — controlador experimental de Pyodide en Web Worker.
- * Aislado del runtime productivo. No conectar a index.html hasta superar
- * pruebas de navegador, JSPI, input(), carga de paquetes y recuperación.
+ * Aislado del runtime productivo. ADVERTENCIA DE SEGURIDAD:
+ * este controlador, si se importa desde la página principal, crea un Worker
+ * del mismo origen de la aplicación. No hereda el sandbox de origen opaco del
+ * iframe actual y puede realizar fetch del mismo origen. No conectar a
+ * index.html ni usar con código de estudiantes. La arquitectura segura debe
+ * crear el Worker dentro del iframe sandboxed y validar ese aislamiento.
  *
  * Contrato compatible en intención con ACADEMIA.PYTHON_RUNTIME:
  * setOutputHandler, setInputHandler, run, stop, dispose, getStatus.
@@ -238,7 +242,9 @@ export function createPythonWorkerRuntime(options = {}) {
 
   async function run(code) {
     if (disposed) return { success: false, message: "El runtime fue liberado." };
-    if (activeRun) return { success: false, message: "Ya existe una ejecución activa." };
+    if (activeRun || isLoading) {
+      return { success: false, message: "El entorno Python ya está ocupado o inicializándose." };
+    }
     if (typeof code !== "string" || code.length > 65536) {
       return { success: false, message: "El programa supera el límite permitido de 64 KB." };
     }
