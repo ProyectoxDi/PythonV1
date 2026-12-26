@@ -179,6 +179,37 @@ let initializationSettled = false;
 
 const pendingInputs = new Map();
 
+/* Límites defensivos por ejecución. No sustituyen el aislamiento
+   del proceso ni un límite real de CPU/memoria del navegador. */
+const MAX_SOURCE_CHARS = 65536;
+const MAX_OUTPUT_CHARS = 50000;
+let outputChars = 0;
+let outputLimitNotified = false;
+
+function sendBoundedOutput(message, outputType) {
+  if (isDisposed || outputChars >= MAX_OUTPUT_CHARS) return;
+
+  const text = String(message ?? "");
+  const remaining = MAX_OUTPUT_CHARS - outputChars;
+  const chunk = text.slice(0, remaining);
+  outputChars += chunk.length;
+
+  if (chunk) {
+    sendMessage("output", {
+      message: chunk,
+      outputType: outputType
+    });
+  }
+
+  if (text.length > remaining && !outputLimitNotified) {
+    outputLimitNotified = true;
+    sendMessage("output", {
+      message: "\\n[PythonV1] Se alcanzó el límite de salida de esta ejecución. La ejecución continúa; detén el programa si está imprimiendo repetidamente.",
+      outputType: "stderr"
+    });
+  }
+}
+
 
 /* ========================================================
    VALIDAR EJECUCIÓN ACTIVA
@@ -354,15 +385,7 @@ async function initializePython() {
         pyodide.setStdout({
 
           batched: function (message) {
-
-            sendMessage("output", {
-
-              message: message,
-
-              outputType: "stdout"
-
-            });
-
+            sendBoundedOutput(message, "stdout");
           }
 
         });
@@ -375,15 +398,7 @@ async function initializePython() {
         pyodide.setStderr({
 
           batched: function (message) {
-
-            sendMessage("output", {
-
-              message: message,
-
-              outputType: "stderr"
-
-            });
-
+            sendBoundedOutput(message, "stderr");
           }
 
         });
@@ -807,6 +822,12 @@ async function executePython(code) {
 
   }
 
+  if (typeof code !== "string" || code.length > MAX_SOURCE_CHARS) {
+    sendMessage("execution-error", {
+      message: "El programa supera el límite permitido de 64 KB."
+    });
+    return;
+  }
 
   isExecuting = true;
 
@@ -1482,6 +1503,12 @@ window.addEventListener("message", establishPrivateChannel);
 
     }
 
+    if (code.length > 65536) {
+      return Promise.resolve({
+        success: false,
+        message: "El programa supera el límite permitido de 64 KB."
+      });
+    }
 
     if (!document.body) {
 
