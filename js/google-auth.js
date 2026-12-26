@@ -156,18 +156,12 @@ window.ACADEMIA.AUTH = (function () {
     notify();
   }
 
-  function getAccessToken() {
-    if (!accessToken || Date.now() >= tokenExpiresAt) return null;
-    return accessToken;
-  }
-
   return {
     initialize,
     signIn,
     signOut,
     getUid,
     getState,
-    subscribe,
-    getAccessToken
+    subscribe
   };
 })();
