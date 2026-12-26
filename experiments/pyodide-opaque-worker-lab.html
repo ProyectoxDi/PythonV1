@@ -91,7 +91,7 @@ function createFrame(){
         pyodide.setStdout({batched:value=>output(value,"stdout")});
         pyodide.setStderr({batched:value=>output(value,"stderr")});
         pyodide.globals.set("__pv1_input_request",requestInput);
-        pyodide.runPython("from pyodide.ffi import run_sync\nimport builtins\ndef __pv1_input__(prompt=''):\n    return run_sync(__pv1_input_request(str(prompt)))\nbuiltins.input = __pv1_input__\ninput = __pv1_input__");
+        pyodide.runPython("from pyodide.ffi import run_sync\\nimport builtins\\ndef __pv1_input__(prompt=''):\\n    return run_sync(__pv1_input_request(str(prompt)))\\nbuiltins.input = __pv1_input__\\ninput = __pv1_input__");
         post("ready",{jspi,origin:self.origin,secure:self.isSecureContext,pyodideVersion:pyodide.version});
       }catch(error){post("init-error",{message:error?.stack||error?.message||String(error)});}
     }
