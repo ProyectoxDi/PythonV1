@@ -123,6 +123,7 @@ self.addEventListener("message", async (event) => {
 
     pendingInputs.delete(Number(data.requestId));
     pending.resolve(String(data.value ?? ""));
+    post("input-accepted", { requestId: Number(data.requestId) });
     return;
   }
 
