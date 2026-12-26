@@ -53,3 +53,28 @@ Se añadió `experiments/opaque-iframe-worker-test.html`, una página de laborat
 La prueba no carga Pyodide, no ejecuta código de estudiantes, no usa credenciales y no accede a Google, Firebase ni Drive. Debe servirse desde un entorno de prueba y abrirse manualmente en los navegadores objetivo. Un resultado satisfactorio solo valida la creación básica del Worker; no demuestra todavía que Pyodide, JSPI, paquetes, `input()`, terminación de bucles ni la política CSP funcionen correctamente.
 
 **Estado:** el archivo se ha añadido al repositorio, pero no se ha ejecutado en un navegador real. Por tanto, no existe todavía evidencia de compatibilidad.
+
+
+## Investigación de compatibilidad entre navegadores (26-12-2026)
+
+La hipótesis de que un Worker Blob dentro del iframe opaco funcionará de forma uniforme no es segura. Se encontró un reporte técnico reciente de MapLibre con una matriz reproducible en iframe `sandbox="allow-scripts"`: el Worker clásico desde Blob funcionó en Chrome, Firefox y Safari en sus versiones probadas; el Worker de módulo desde Blob falló en Chrome, pero funcionó en Firefox y Safari; un Worker de módulo autocontenido desde Data URL funcionó en los tres navegadores probados. El reporte también advierte que CSP puede bloquear `data:` mediante `worker-src`.
+
+Este reporte es evidencia externa útil, pero no sustituye nuestras propias pruebas ni garantiza que Pyodide funcione. Por eso se amplió el laboratorio para comparar tres variantes en el navegador real:
+
+1. Worker clásico desde Blob.
+2. Worker de módulo desde Blob.
+3. Worker de módulo desde Data URL autocontenido.
+
+El laboratorio registra `self.origin`, `location.origin`, `isSecureContext` y los resultados de cada Worker. No incluye importaciones externas ni código del estudiante.
+
+### Consecuencias para la arquitectura
+
+- No usar Worker de módulo desde Blob como única estrategia.
+- No adoptar Data URL como solución hasta comprobar las políticas CSP reales y compatibilidad de carga de Pyodide.
+- La variante clásica desde Blob merece ser evaluada primero, pero todavía falta verificar importación/carga de Pyodide y JSPI en ese contexto.
+- Un Worker que informa origen `null` no constituye por sí solo una auditoría completa de aislamiento. También debe verificarse que no puede leer recursos autenticados del host; esas pruebas se harán con endpoints de laboratorio sin datos ni credenciales.
+- No se debe agregar `allow-same-origin` para resolver incompatibilidades.
+
+### Estado de ejecución
+
+El laboratorio se ha ampliado y guardado en el repositorio. No se ha ejecutado desde esta sesión en Chrome, Firefox o Safari. Los resultados del reporte externo no se presentan como resultados propios de PythonV1.
