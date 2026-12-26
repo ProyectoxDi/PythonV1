@@ -135,7 +135,12 @@ function createFrame(){
   }
   addEventListener("message",function connect(event){
     if(event.source!==parent||event.data?.type!=="CONNECT"||event.ports.length!==1)return;
-    removeEventListener("message",connect);channel=event.ports[0];channel.start();
+    removeEventListener("message",connect);channel=event.ports[0];
+    channel.onmessage=messageEvent=>{
+      if(!worker){report("worker-unavailable",{message:"El Worker todavía no está disponible."});return;}
+      worker.postMessage(messageEvent.data);
+    };
+    channel.start();
     report("iframe-context",{origin:self.origin,locationOrigin:location.origin,secure:self.isSecureContext});
     try{makeWorker();}catch(error){report("worker-create-error",{message:error.message});}
   });
