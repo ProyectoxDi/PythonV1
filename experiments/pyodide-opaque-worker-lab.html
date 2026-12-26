@@ -21,6 +21,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#111827;color:#e5e7eb
 <button id="basic" disabled>2. Ejecutar Python</button>
 <button id="input" disabled>3. Probar input()</button>
 <button id="loop" disabled>4. Iniciar bucle infinito</button>
+<button id="error" disabled>5. Probar excepción</button>
+<button id="output-test" disabled>6. Probar límite de salida</button>
 <button id="stop" disabled>Detener / eliminar iframe</button>
 </div>
 <div id="input-panel">
@@ -41,6 +43,7 @@ function status(message){$("status").textContent="Estado: "+message;}
 function controls(){
   $("boot").disabled=Boolean(frame);
   $("basic").disabled=!ready;$("input").disabled=!ready;$("loop").disabled=!ready;
+  $("error").disabled=!ready;$("output-test").disabled=!ready;
   $("stop").disabled=!frame;
 }
 function send(type,data={}){if(port)port.postMessage({type,...data});}
@@ -188,6 +191,8 @@ $("boot").addEventListener("click",createFrame);
 $("basic").addEventListener("click",()=>run('print("Hola desde Pyodide en Worker")\nprint(sum(range(10)))'));
 $("input").addEventListener("click",()=>run('nombre = input("Escribe tu nombre: ")\nprint("Hola,", nombre)'));
 $("loop").addEventListener("click",()=>run("while True:\n    pass"));
+$("error").addEventListener("click",()=>run('print("Antes del error")\nraise ValueError("Error controlado de laboratorio")'));
+$("output-test").addEventListener("click",()=>run('print("X" * 51000)'));
 $("input-send").addEventListener("click",()=>{
   if(pendingInput===null||!activeExecutionId)return;
   send("input-response",{requestId:pendingInput,executionId:activeExecutionId,value:$("input-value").value});
