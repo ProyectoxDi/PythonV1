@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>PythonV1 — prueba aislada de Worker</title>
+  <style>
+    body{font:16px system-ui,sans-serif;max-width:850px;margin:2rem auto;padding:0 1rem;line-height:1.5}
+    pre{white-space:pre-wrap;background:#111827;color:#e5e7eb;padding:1rem;border-radius:8px;min-height:12rem}
+    button{padding:.65rem 1rem;margin:.25rem}
+    .warning{border-left:4px solid #b45309;padding:.75rem;background:#fffbeb}
+  </style>
+</head>
+<body>
+  <h1>Prueba de Worker dentro de iframe opaco</h1>
+  <p class="warning"><strong>Solo laboratorio.</strong> No carga Pyodide, no usa cuentas, no lee cookies, no accede a Drive/Firebase y no ejecuta código proporcionado por estudiantes.</p>
+  <p>La prueba comprueba el origen del iframe, si puede crear un Worker desde un Blob y qué origen observa ese Worker. La petición de red opcional usa <code>credentials: "omit"</code>.</p>
+  <button id="run">Ejecutar prueba</button>
+  <button id="stop" disabled>Eliminar iframe / detener prueba</button>
+  <pre id="log" role="status" aria-live="polite">Esperando…</pre>
+  <script>
+    "use strict";
+    const logNode = document.getElementById("log");
+    const runButton = document.getElementById("run");
+    const stopButton = document.getElementById("stop");
+    let frame = null;
+    let channel = null;
+    let timer = null;
+
+    function log(message) {
+      logNode.textContent += String(message) + "\\n";
+    }
+
+    function stopTest() {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      if (channel) {
+        channel.port1.close();
+        channel = null;
+      }
+      if (frame) {
+        frame.remove();
+        frame = null;
+      }
+      runButton.disabled = false;
+      stopButton.disabled = true;
+      log("Iframe eliminado desde el documento anfitrión.");
+    }
+
+    runButton.addEventListener("click", () => {
+      stopTest();
+      logNode.textContent = "";
+      runButton.disabled = true;
+      stopButton.disabled = false;
+
+      const executionId = crypto.randomUUID();
+      frame = document.createElement("iframe");
+      frame.setAttribute("sandbox", "allow-scripts");
+      frame.setAttribute("title", "Prueba de aislamiento");
+      frame.style.cssText = "width:1px;height:1px;border:0;position:absolute;left:-10000px";
+      frame.srcdoc = `<!doctype html><meta charset="utf-8"><script>
+        "use strict";
+        const executionId = ${JSON.stringify(executionId)};
+        let port = null;
+        function report(type, details) {
+          if (port) port.postMessage({executionId, type, details});
+        }
+        function connect(event) {
+          if (event.source !== parent || !event.data || event.data.type !== "CONNECT" ||
+              event.data.executionId !== executionId || event.ports.length !== 1) return;
+          removeEventListener("message", connect);
+          port = event.ports[0];
+          port.start();
+          report("iframe", {origin: location.origin, isSecureContext});
+          try {
+            const source = \`
+              self.postMessage({
+                type: "worker-report",
+                origin: self.location.origin,
+                hasFetch: typeof fetch === "function",
+                hasIndexedDB: typeof indexedDB !== "undefined"
+              });
+            \`;
+            const blob = new Blob([source], {type: "text/javascript"});
+            const blobUrl = URL.createObjectURL(blob);
+            const worker = new Worker(blobUrl);
+            URL.revokeObjectURL(blobUrl);
+            worker.onmessage = event => {
+              report("worker", event.data);
+              worker.terminate();
+            };
+            worker.onerror = event => {
+              report("worker-error", {message: event.message || "Worker error"});
+              worker.terminate();
+            };
+            report("worker-created", {blobWorker: true});
+          } catch (error) {
+            report("worker-create-error", {
+              name: error && error.name,
+              message: error && error.message
+            });
+          }
+        }
+        addEventListener("message", connect);
+      <\\/script>`;
+
+      frame.addEventListener("load", () => {
+        const pair = new MessageChannel();
+        channel = pair;
+        pair.port1.onmessage = event => {
+          const data = event.data || {};
+          if (data.executionId !== executionId) return;
+          log(data.type + ": " + JSON.stringify(data.details));
+          if (data.type === "worker" || data.type === "worker-create-error" ||
+              data.type === "worker-error") {
+            log("Prueba básica finalizada. La verificación de navegador debe repetirse en los navegadores objetivo.");
+            if (timer) clearTimeout(timer);
+            timer = null;
+            runButton.disabled = false;
+          }
+        };
+        pair.port1.start();
+        frame.contentWindow.postMessage({type:"CONNECT",executionId}, "*", [pair.port2]);
+      }, {once:true});
+
+      document.body.appendChild(frame);
+      timer = setTimeout(() => {
+        log("Tiempo agotado: no se recibió un resultado. No se puede inferir compatibilidad.");
+        runButton.disabled = false;
+      }, 10000);
+    });
+
+    stopButton.addEventListener("click", stopTest);
+  </script>
+</body>
+</html>
