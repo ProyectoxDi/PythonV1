@@ -63,35 +63,63 @@ const $=id=>document.getElementById(id);
 const CDN="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
 let frame=null,port=null,ready=false,pendingInput=null,watchdog=null;
 let executionCounter=0,activeExecutionId=0,cycles=0,outputChars=0,outputLimitSeen=false;
+let environmentCounter=0,activeEnvironmentId=0,workerId="",stopVerificationPending=false,stopWatchdog=null;
 function log(message){$("log").textContent+=String(message)+"\n";$("log").scrollTop=$("log").scrollHeight;}
 function status(message){$("status").textContent="Estado: "+message;}
 function controls(){
-  const live=Boolean(frame),canRun=ready&&!activeExecutionId;
-  $("boot").disabled=live;$("stop").disabled=!live;
+  const live=Boolean(frame)||stopVerificationPending,canRun=ready&&!activeExecutionId;
+  $("boot").disabled=live;$("stop").disabled=!frame;
   for(const id of ["basic","syntax","output","input","isolation","loop","custom-run"])$(id).disabled=!canRun;
   $("cycle").disabled=!ready||cycles>=3;
 }
 function send(type,data={}){if(port)port.postMessage({type,...data});}
 function cleanup(message){
   if(watchdog)clearTimeout(watchdog);watchdog=null;
+  if(stopWatchdog)clearTimeout(stopWatchdog);stopWatchdog=null;
+  stopVerificationPending=false;
   pendingInput=null;$("input-panel").style.display="none";
   if(port){port.close();port=null;}
   if(frame){frame.remove();frame=null;}
-  ready=false;activeExecutionId=0;
+  ready=false;activeExecutionId=0;activeEnvironmentId=0;workerId="";
   $("environment").textContent="Entorno: destruido.";
   controls();status(message||"entorno destruido.");
 }
+function stopAndVerify(){
+  if(!frame||stopVerificationPending)return;
+  const oldFrame=frame;
+  stopVerificationPending=true;ready=false;activeExecutionId=0;pendingInput=null;
+  $("input-panel").style.display="none";
+  if(watchdog)clearTimeout(watchdog);watchdog=null;
+  $("environment").textContent="Entorno: destruido; verificando terminación del Worker…";
+  status("solicitando destrucción y esperando instrumentación de pagehide…");
+  log("stop-request: entorno="+activeEnvironmentId+" worker="+workerId+"; se elimina el iframe anfitrión.");
+  frame=null;
+  oldFrame.remove();
+  controls();
+  stopWatchdog=setTimeout(()=>{
+    if(!stopVerificationPending)return;
+    log("termination-observation-timeout: no llegó la confirmación instrumentada de pagehide/terminate() en 2000 ms.");
+    stopVerificationPending=false;
+    if(port){port.close();port=null;}
+    activeEnvironmentId=0;workerId="";
+    $("environment").textContent="Entorno: destruido; confirmación de terminación no recibida.";
+    status("iframe eliminado; terminación del Worker no confirmada por instrumentación.");
+    controls();
+  },2000);
+}
 function createFrame(){
-  if(frame)return;
+  if(frame||stopVerificationPending)return;
   $("log").textContent="";outputChars=0;outputLimitSeen=false;
-  status("creando iframe opaco…");$("environment").textContent="Entorno: inicializando.";
+  activeEnvironmentId=++environmentCounter;workerId="env-"+activeEnvironmentId+"-worker-1";
+  status("creando iframe opaco…");$("environment").textContent="Entorno "+activeEnvironmentId+": inicializando.";
   frame=document.createElement("iframe");
   frame.setAttribute("sandbox","allow-scripts");frame.title="Pyodide aislado";
   frame.style.cssText="width:1px;height:1px;position:absolute;left:-10000px;border:0";
   frame.srcdoc=`<!doctype html><meta charset="utf-8"><script>
   "use strict";
   let worker=null,channel=null;
-  function report(type,data={}){if(channel)channel.postMessage({type,...data});}
+  let environmentId=0,workerId="";
+  function report(type,data={}){if(channel)channel.postMessage({type,environmentId,workerId,...data});}
   function workerMain(){
     "use strict";
     const CDN="${CDN}";
@@ -164,17 +192,24 @@ function createFrame(){
   addEventListener("message",function connect(e){
     if(e.source!==parent||e.data?.type!=="CONNECT"||e.ports.length!==1)return;
     removeEventListener("message",connect);channel=e.ports[0];
-    channel.onmessage=e=>{if(worker)worker.postMessage(e.data);else report("worker-unavailable",{});};
+    environmentId=Number(e.data.environmentId)||0;workerId=String(e.data.workerId||"");
+    channel.onmessage=e=>{
+      if(e.data?.type==="HOST_ACK_TERMINATION"){channel.close();return;}
+      if(worker)worker.postMessage(e.data);else report("worker-unavailable",{});
+    };
     channel.start();
     report("iframe-context",{origin:self.origin,locationOrigin:location.origin,secure:self.isSecureContext});
-    try{makeWorker();}catch(error){report("worker-create-error",{message:error.message});}
+    try{makeWorker();report("worker-created",{workerType:"module",name:"pythonv1-pyodide-stability"});}catch(error){report("worker-create-error",{message:error.message});}
   });
-  addEventListener("pagehide",()=>{if(worker)worker.terminate();if(channel)channel.close();});
+  addEventListener("pagehide",()=>{
+    report("iframe-pagehide",{message:"El iframe recibió pagehide."});
+    if(worker){worker.terminate();worker=null;report("worker-terminate-called",{message:"Worker.terminate() fue invocado desde pagehide."});}
+  });
   <\/script>`;
   frame.addEventListener("load",()=>{
     if(!frame)return;
     const pair=new MessageChannel();port=pair.port1;port.onmessage=onMessage;port.start();
-    frame.contentWindow.postMessage({type:"CONNECT"},"*",[pair.port2]);
+    frame.contentWindow.postMessage({type:"CONNECT",environmentId:activeEnvironmentId,workerId},"*",[pair.port2]);
     watchdog=setTimeout(()=>{log("ERROR: inicialización agotada.");cleanup("timeout de inicialización.");},120000);
   },{once:true});
   document.body.appendChild(frame);controls();
@@ -186,11 +221,26 @@ function run(code){
 }
 function onMessage(event){
   const d=event.data||{};
+  if(d.type==="iframe-pagehide")log("iframe-pagehide: entorno="+d.environmentId+" worker="+d.workerId+" — "+d.message);
+  if(d.type==="worker-terminate-called"){
+    log("worker-terminate-called: entorno="+d.environmentId+" worker="+d.workerId+" — "+d.message);
+    if(stopVerificationPending){
+      if(stopWatchdog)clearTimeout(stopWatchdog);stopWatchdog=null;
+      if(port){port.postMessage({type:"HOST_ACK_TERMINATION"});port.close();port=null;}
+      stopVerificationPending=false;activeEnvironmentId=0;workerId="";
+      $("environment").textContent="Entorno: destruido; terminate() invocado.";
+      status("Worker.terminate() invocado; observando ausencia de mensajes tardíos al recrear.");
+      log("termination-instrumented: llamada a Worker.terminate() confirmada por el iframe.");
+      controls();
+    }
+  }else if(stopVerificationPending&&d.type!=="iframe-pagehide"){
+    log("late-message-after-stop: tipo="+d.type+" entorno="+d.environmentId+" worker="+d.workerId);
+  }
   switch(d.type){
     case "iframe-context":log("iframe-context: "+JSON.stringify(d));break;
     case "ready":
       if(watchdog)clearTimeout(watchdog);watchdog=null;ready=true;
-      $("environment").textContent="Entorno: Pyodide "+d.pyodideVersion+" listo; JSPI="+d.jspi;
+      $("environment").textContent="Entorno "+activeEnvironmentId+": Pyodide "+d.pyodideVersion+" listo; JSPI="+d.jspi+"; Worker="+workerId;
       log("pyodide-ready: "+JSON.stringify(d));controls();status("Pyodide listo.");break;
     case "init-error":log("init-error: "+d.message);status("error de inicialización.");break;
     case "run-stage":log("run-stage: "+d.stage+" — "+d.message);break;
@@ -209,7 +259,7 @@ function onMessage(event){
   }
 }
 $("boot").addEventListener("click",createFrame);
-$("stop").addEventListener("click",()=>{cleanup("iframe eliminado desde el anfitrión; Worker descartado.");log("stop: se solicitó destruir iframe y Worker. La interfaz anfitriona sigue activa.");});
+$("stop").addEventListener("click",stopAndVerify);
 $("basic").addEventListener("click",()=>run(['print("PythonV1 OK")','print(sum(range(10)))'].join("\n")));
 $("syntax").addEventListener("click",()=>run('if True print("error")'));
 $("output").addEventListener("click",()=>run('print("X" * 60000)'));
