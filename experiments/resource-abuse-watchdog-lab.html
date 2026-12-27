@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PythonV1 · Laboratorio watchdog y recursos</title>
+<style>
+:root{color-scheme:light dark;font:16px system-ui,sans-serif}body{max-width:900px;margin:2rem auto;padding:0 1rem;line-height:1.5}button{margin:.25rem;padding:.65rem 1rem;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#8882;padding:1rem;border-radius:8px;min-height:12rem}.note{padding:.8rem;border-left:4px solid #888;background:#8881}iframe{position:absolute;width:1px;height:1px;left:-10000px;top:0;border:0}
+</style>
+</head>
+<body>
+<h1>Laboratorio 4H: watchdog y consumo de recursos</h1>
+<p>Prueba aislada. No modifica PythonV1 ni utiliza cuentas, Firestore, Drive o datos de estudiantes.</p>
+<div class="note"><strong>Alcance:</strong> comprobar si la página principal conserva capacidad de respuesta y puede terminar un iframe que ejecuta Python sin devolver el control. No mide con precisión la memoria física ni garantiza límites del navegador.</div>
+<p>Pyodide 0.314.0 se carga dentro de un iframe con <code>sandbox="allow-scripts"</code>, sin <code>allow-same-origin</code>. El watchdog vive en la página principal.</p>
+<p>
+<button id="cpu">1. Bucle infinito sin salida (watchdog 5 s)</button>
+<button id="output">2. Salida continua (límite + watchdog 5 s)</button>
+<button id="memory">3. Asignación acotada (32 MiB)</button>
+<button id="stop" disabled>Detener ahora</button>
+<button id="clear">Limpiar registro</button>
+</p>
+<p id="status" role="status">Estado: preparado.</p>
+<pre id="log" aria-live="polite"></pre>
+<script>
+"use strict";
+const CDN = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
+const log = document.getElementById("log");
+const statusNode = document.getElementById("status");
+const buttons = ["cpu","output","memory"].map(id=>document.getElementById(id));
+const stopButton = document.getElementById("stop");
+let active = null;
+let sequence = 0;
+const OUTPUT_LIMIT = 10000;
+function write(message){
+  const line = String(message);
+  log.textContent = (log.textContent + line + "\n").slice(-30000);
+}
+function setBusy(busy){
+  buttons.forEach(button=>button.disabled=busy);
+  stopButton.disabled=!busy;
+}
+function dispose(reason){
+  if(!active) return false;
+  const run=active;
+  active=null;
+  clearTimeout(run.watchdog);
+  clearTimeout(run.initTimer);
+  try{run.port.close();}catch(_){}
+  try{run.frame.remove();}catch(_){}
+  setBusy(false);
+  statusNode.textContent="Estado: entorno terminado.";
+  write(reason);
+  return true;
+}
+function createFrame(id){
+  const frame=document.createElement("iframe");
+  frame.setAttribute("sandbox","allow-scripts");
+  const source = `<!doctype html><html><head><meta charset="utf-8"></head><body><script>
+  "use strict";
+  const ID=${id};
+  const CDN=${JSON.stringify(CDN)};
+  let port=null, pyodide=null, outputCount=0;
+  function send(type,data={}){try{port&&port.postMessage({id:ID,type,...data});}catch(_){}}
+  addEventListener("message",function connect(event){
+    if(event.source!==parent || !event.ports || event.ports.length!==1) return;
+    removeEventListener("message",connect); port=event.ports[0]; port.start();
+    const script=document.createElement("script");
+    script.src=CDN+"pyodide.js";
+    script.onload=async()=>{
+      try{
+        pyodide=await loadPyodide({indexURL:CDN});
+        pyodide.setStdout({batched(text){
+          if(outputCount>=${OUTPUT_LIMIT}) return;
+          const chunk=String(text).slice(0,${OUTPUT_LIMIT}-outputCount);
+          outputCount+=chunk.length; if(chunk) send("output",{text:chunk});
+        }});
+        send("ready");
+      }catch(error){send("error",{message:String(error)});}
+    };
+    script.onerror=()=>send("error",{message:"No se pudo cargar Pyodide."});
+    document.head.appendChild(script);
+  });
+  if(!port){} 
+  </script></body></html>`;
+  frame.srcdoc=source;
+  document.body.appendChild(frame);
+  return frame;
+}
+async function startTest(kind){
+  if(active) return;
+  const id=++sequence;
+  log.textContent="";
+  statusNode.textContent="Estado: inicializando Pyodide...";
+  setBusy(true);
+  const frame=createFrame(id);
+  const channel=new MessageChannel();
+  const run={id,frame,port:channel.port1,watchdog:null,initTimer:null,outputChars:0,startedAt:performance.now()};
+  active=run;
+  run.port.onmessage=event=>{
+    const data=event.data||{};
+    if(active!==run || data.id!==id) return;
+    if(data.type==="ready"){
+      clearTimeout(run.initTimer);
+      statusNode.textContent="Estado: Python listo; iniciando prueba.";
+      write("Pyodide listo. Prueba: "+kind);
+      const code = kind==="cpu" ? "while True:\n    pass"
+        : kind==="output" ? "while True:\n    print('salida de prueba')"
+        : "buffer = bytearray(32 * 1024 * 1024)\nbuffer[0] = 1\nprint('Asignados 32 MiB; prueba completada.')\ndel buffer";
+      run.watchdog=setTimeout(()=>dispose("WATCHDOG_OK: iframe eliminado por la página principal tras superar el plazo de 5 segundos."),5000);
+      try{run.port.postMessage({type:"run",code});}catch(error){dispose("Error al enviar la prueba: "+error);}
+    }else if(data.type==="output"){
+      run.outputChars+=String(data.text||"").length;
+      if(run.outputChars<=OUTPUT_LIMIT) write(data.text);
+    }else if(data.type==="completed"){
+      dispose("TEST_COMPLETADO: Python devolvió el control. Tiempo: "+((performance.now()-run.startedAt)/1000).toFixed(2)+" s.");
+    }else if(data.type==="error"){
+      dispose("ERROR: "+data.message);
+    }
+  };
+  run.port.start();
+  run.initTimer=setTimeout(()=>dispose("INIT_TIMEOUT: Pyodide no estuvo listo en 120 segundos."),120000);
+  frame.addEventListener("load",()=>{
+    if(active!==run || !frame.contentWindow) return;
+    frame.contentWindow.postMessage({type:"connect",id}, "*", [channel.port2]);
+  },{once:true});
+  // The iframe accepts the transferred port; the opaque origin is intentional.
+  const originalSource=frame.srcdoc;
+  frame.srcdoc=originalSource.replace('if(event.source!==parent || !event.ports || event.ports.length!==1) return;','if(event.source!==parent || !event.data || event.data.id!==ID || !event.ports || event.ports.length!==1) return;');
+}
+buttons.forEach(button=>button.addEventListener("click",()=>startTest(button.id)));
+stopButton.addEventListener("click",()=>dispose("STOP_OK: el control externo eliminó el iframe a petición del operador."));
+document.getElementById("clear").addEventListener("click",()=>{if(!active)log.textContent="";});
+window.addEventListener("pagehide",()=>{if(active)dispose("Página cerrada; entorno eliminado.");});
+</script>
+</body>
+</html>
