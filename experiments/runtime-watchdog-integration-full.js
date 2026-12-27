@@ -144,11 +144,19 @@
 
   document.getElementById("test-output").addEventListener("click", () => {
     reset(30000);
-    scenario("Límite de salida", () => runtime.run(
-      "for i in range(100):\n    print('X' * 1000)\nprint('OUTPUT_LOOP_FINISHED')"
-    ), result => result && result.success === true &&
-      outputCapture.includes("límite de salida") &&
-      outputCapture.length <= 52000);
+    scenario("Límite de salida", async () => {
+      const result = await runtime.run(
+        "for i in range(100):\\n    print('X' * 1000)\\nprint('OUTPUT_LOOP_FINISHED')"
+      );
+      const warningSeen = outputCapture.includes("Se alcanzó el límite de salida");
+      const loopFinishedSeen = outputCapture.includes("OUTPUT_LOOP_FINISHED");
+      log("OUTPUT_DIAGNOSTICS: capturedChars=" + outputCapture.length +
+        "; warningSeen=" + warningSeen +
+        "; loopFinishedSeen=" + loopFinishedSeen);
+      return { result, capturedChars: outputCapture.length, warningSeen, loopFinishedSeen };
+    }, value => value && value.result && value.result.success === true &&
+      value.warningSeen === true && value.loopFinishedSeen === false &&
+      value.capturedChars <= 52000);
   });
 
   document.getElementById("test-concurrency").addEventListener("click", () => {
