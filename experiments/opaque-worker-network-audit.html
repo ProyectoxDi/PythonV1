@@ -87,7 +87,7 @@ function run(){
     const storage=safeCheck(()=>typeof localStorage);
     report("iframe-context",{origin:location.origin,secure:isSecureContext,parentDocumentReadable:parentRead.ok,parentDocumentError:parentRead.error||null,localStorageAccessible:storage.ok,localStorageError:storage.error||null});
     try{
-      const source="("+workerMain.toString()+")("+${JSON.stringify(sameOriginProbe)}+")";
+      const source="("+workerMain.toString()+")("+JSON.stringify(${JSON.stringify(sameOriginProbe)})+")";
       const blob=new Blob([source],{type:"text/javascript"});
       workerURL=URL.createObjectURL(blob);
       worker=new Worker(workerURL,{name:"pythonv1-network-audit"});
