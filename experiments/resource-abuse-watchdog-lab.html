@@ -25,6 +25,7 @@ iframe{position:absolute;width:1px;height:1px;left:-10000px;top:0;border:0}
 <button id="memory">3. Asignación acotada (32 MiB)</button>
 <button id="manual">4. Bucle infinito + detención manual</button>
 <button id="memory-progress">5. Memoria progresiva (4 × 16 MiB)</button>
+<button id="recreate">6. Detener + recrear + observar mensajes tardíos</button>
 <button id="stop" disabled>Detener ahora</button>
 <button id="clear">Limpiar registro</button>
 </p>
@@ -36,15 +37,15 @@ const CDN="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
 const OUTPUT_LIMIT=10000;
 const log=document.getElementById("log");
 const statusNode=document.getElementById("status");
-const buttons=["cpu","output","memory","manual","memory-progress"].map(id=>document.getElementById(id));
+const buttons=["cpu","output","memory","manual","memory-progress","recreate"].map(id=>document.getElementById(id));
 const stopButton=document.getElementById("stop");
-let active=null,sequence=0;
+let active=null,sequence=0,recreateMode=false,lateMessages=0;
 function write(message){log.textContent=(log.textContent+String(message)+"\n").slice(-30000);}
 function setBusy(busy){buttons.forEach(button=>button.disabled=busy);stopButton.disabled=!busy;}
 function dispose(reason){
   if(!active)return false;
   const run=active;active=null;
-  clearTimeout(run.watchdog);clearTimeout(run.initTimer);
+  clearTimeout(run.watchdog);clearTimeout(run.initTimer);clearTimeout(run.recreateObservation);
   try{run.port.close();}catch(_){}
   try{run.frame.remove();}catch(_){}
   setBusy(false);statusNode.textContent="Estado: entorno terminado.";write(reason);return true;
@@ -102,16 +103,30 @@ function startTest(kind){
   active=run;
   run.port.onmessage=event=>{
     const data=event.data||{};
-    if(active!==run||data.id!==id)return;
+    if(active!==run||data.id!==id){if(recreateMode)lateMessages++;return;}
     if(data.type==="ready"){
       clearTimeout(run.initTimer);
       statusNode.textContent="Estado: Python listo; iniciando prueba.";
       write("Pyodide listo. Prueba: "+kind);
-      const code=(kind==="cpu"||kind==="manual")?"while True:\n    pass"
+      const code=(kind==="cpu"||kind==="manual"||kind==="recreate")?"while True:\n    pass"
         :kind==="output"?"while True:\n    print('salida de prueba')"
         :kind==="memory-progress"?"blocks = []\nfor i in range(4):\n    block = bytearray(16 * 1024 * 1024)\n    block[0] = i + 1\n    block[-1] = i + 1\n    blocks.append(block)\n    print('Bloque', i + 1, 'de 4 asignado: 16 MiB')\nprint('MEMORY_PROGRESS_OK: 64 MiB asignados en cuatro bloques.')\ndel blocks\nprint('MEMORY_RELEASE_REQUESTED: referencias liberadas por Python.')"
         :"buffer = bytearray(32 * 1024 * 1024)\nbuffer[0] = 1\nprint('Asignados 32 MiB; prueba completada.')\ndel buffer";
-      if(kind==="manual"){
+      if(kind==="recreate"){
+        recreateMode=true;lateMessages=0;
+        statusNode.textContent="Estado: ciclo 1 activo; terminación automática en 1,5 segundos.";
+        run.watchdog=setTimeout(()=>{
+          if(active!==run)return;
+          dispose("RECREATE_STEP_1_OK: primer iframe terminado desde la página principal.");
+          setTimeout(()=>startTest("recreate-fresh"),250);
+        },1500);
+      }else if(kind==="recreate-fresh"){
+        statusNode.textContent="Estado: segundo entorno creado; ejecutando prueba breve.";
+        run.watchdog=setTimeout(()=>dispose("RECREATE_FRESH_TIMEOUT: el segundo entorno excedió 10 segundos."),10000);
+        run.recreateObservation=setTimeout(()=>{
+          if(active===run)write("LATE_MESSAGE_OBSERVATION: "+lateMessages+" mensajes tardíos recibidos de entornos anteriores.");
+        },1500);
+      }else if(kind==="manual"){
         statusNode.textContent="Estado: bucle activo sin watchdog; pulsa «Detener ahora» para probar la terminación manual.";
         write("MANUAL_STOP_REQUIRED: el programa no devolverá el control por sí solo.");
       }else{
