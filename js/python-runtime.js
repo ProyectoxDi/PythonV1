@@ -29,6 +29,8 @@ window.ACADEMIA.PYTHON_RUNTIME = {
 
   responseTimeout: 15000,
   initializationTimeout: 120000,
+  executionTimeout: 120000,
+  inputWaitTimeout: 300000,
 
 
   /* ========================================================
@@ -1553,8 +1555,69 @@ window.addEventListener("message", establishPrivateChannel);
       let readyReceived = false;
 
       let initializationTimeoutId = null;
+      let executionTimeoutId = null;
+      let inputWaitTimeoutId = null;
+      let executionTimeRemaining = Math.max(1000, Number(this.executionTimeout) || 120000);
+      let executionSegmentStartedAt = null;
 
       let inputSession = null;
+
+      const clearExecutionTimeout = () => {
+        if (executionTimeoutId !== null) {
+          clearTimeout(executionTimeoutId);
+          executionTimeoutId = null;
+        }
+        executionSegmentStartedAt = null;
+      };
+
+      const clearInputWaitTimeout = () => {
+        if (inputWaitTimeoutId !== null) {
+          clearTimeout(inputWaitTimeoutId);
+          inputWaitTimeoutId = null;
+        }
+      };
+
+      const finishExecutionTimeout = () => {
+        if (settled || !this.activeRun || this.activeRun.id !== currentExecutionId) return;
+        this.emitOutput(
+          "La ejecución superó el tiempo máximo permitido y el entorno Python fue reiniciado.",
+          "error"
+        );
+        finish({
+          success: false,
+          stopped: true,
+          timedOut: true,
+          message: "La ejecución superó el límite de tiempo permitido."
+        });
+      };
+
+      const startExecutionTimeout = () => {
+        if (settled || executionTimeoutId !== null || inputSession) return;
+        if (executionTimeRemaining <= 0) {
+          finishExecutionTimeout();
+          return;
+        }
+        executionSegmentStartedAt = Date.now();
+        executionTimeoutId = setTimeout(() => {
+          executionTimeoutId = null;
+          executionSegmentStartedAt = null;
+          executionTimeRemaining = 0;
+          finishExecutionTimeout();
+        }, executionTimeRemaining);
+      };
+
+      const pauseExecutionTimeout = () => {
+        if (executionTimeoutId === null) return;
+        clearTimeout(executionTimeoutId);
+        executionTimeoutId = null;
+        if (executionSegmentStartedAt !== null) {
+          executionTimeRemaining = Math.max(
+            0,
+            executionTimeRemaining - (Date.now() - executionSegmentStartedAt)
+          );
+        }
+        executionSegmentStartedAt = null;
+      };
 
 
       /* ==============================================
@@ -1575,6 +1638,7 @@ window.addEventListener("message", establishPrivateChannel);
 
 
         session.closed = true;
+        clearInputWaitTimeout();
 
 
         const activeRun = this.activeRun;
@@ -1638,6 +1702,10 @@ window.addEventListener("message", establishPrivateChannel);
 
           inputSession = null;
 
+        }
+
+        if (!settled && this.activeRun && this.activeRun.id === currentExecutionId) {
+          startExecutionTimeout();
         }
 
 
@@ -1716,6 +1784,9 @@ window.addEventListener("message", establishPrivateChannel);
           initializationTimeoutId = null;
 
         }
+
+        clearExecutionTimeout();
+        clearInputWaitTimeout();
 
 
         /* ==========================================
@@ -1902,6 +1973,7 @@ window.addEventListener("message", establishPrivateChannel);
 
 
               if (!activeRun.port) throw new Error("El canal privado de Python no está disponible.");
+              startExecutionTimeout();
               activeRun.port.postMessage({
                 type: "run",
                 executionId: currentExecutionId,
@@ -2102,6 +2174,20 @@ window.addEventListener("message", establishPrivateChannel);
             inputSession = session;
 
             activeRun.inputSession = session;
+            pauseExecutionTimeout();
+            inputWaitTimeoutId = setTimeout(() => {
+              if (settled || inputSession !== session || session.closed) return;
+              this.emitOutput(
+                "La solicitud de input() expiró por inactividad. El entorno Python fue reiniciado.",
+                "error"
+              );
+              finish({
+                success: false,
+                stopped: true,
+                timedOut: true,
+                message: "Se agotó el tiempo de espera para responder a input()."
+              });
+            }, Math.max(1000, Number(this.inputWaitTimeout) || 300000));
 
 
             /* ==================================
