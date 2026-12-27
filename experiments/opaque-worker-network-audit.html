@@ -40,7 +40,7 @@ button{padding:.7rem 1rem;margin-right:.5rem}pre{white-space:pre-wrap;overflow-w
 "use strict";
 const $=id=>document.getElementById(id);
 let frame=null,port=null,workerFinished=false,timer=null;
-function log(value){$("log").textContent+=String(value)+"\\n";$("log").scrollTop=$("log").scrollHeight;}
+function log(value){$("log").textContent+=String(value)+"\n";$("log").scrollTop=$("log").scrollHeight;}
 function finish(reason){
   if(workerFinished)return;
   workerFinished=true;
@@ -100,7 +100,7 @@ function run(){
     if(worker){worker.terminate();worker=null;}
     if(workerURL){URL.revokeObjectURL(workerURL);workerURL=null;}
   });
-  <\\/script>`;
+  <\/script>`;
   port=new MessageChannel();
   port.port1.onmessage=event=>{
     const data=event.data||{};
