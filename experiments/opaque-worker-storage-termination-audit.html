@@ -138,6 +138,7 @@ function run(){
       worker=new Worker(workerURL,{name:"pythonv1-phase4c-audit"});
       worker.onmessage=e=>{
         const data=e.data||{};
+        report(data.type,data);
         if(data.type==="termination-ready"&&!workerDone){
           workerDone=true;
           worker.terminate();worker=null;
@@ -145,7 +146,6 @@ function run(){
           report("worker-terminated",{method:"Worker.terminate()",dbName});
           setTimeout(()=>report("termination-observation-complete",{observationMs:1500}),1500);
         }
-        report(data.type,data);
       };
       worker.onerror=e=>report("worker-error",{message:e.message||"Worker error"});
       report("worker-created",{workerType:"classic-blob"});
@@ -160,9 +160,9 @@ function run(){
   port.port1.onmessage=event=>{
     const data=event.data||{};
     if(terminationSeen&&data.type!=="termination-observation-complete")lateMessages++;
+    if(data.type==="worker-terminated")terminationSeen=true;
     log(data.type+": "+JSON.stringify(data));
     if(data.type==="termination-observation-complete"){
-      terminationSeen=true;
       log("late-message-count: "+lateMessages);
       cleanup(lateMessages===0?"Sin mensajes tardíos durante 1500 ms.":"Se detectaron mensajes posteriores a la terminación.");
     }
