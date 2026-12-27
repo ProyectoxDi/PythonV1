@@ -43,3 +43,10 @@ Añadir, tras pruebas, un watchdog de duración de ejecución controlado desde l
 ## Estado
 
 **No aprobada todavía.** La revisión estática identifica mitigaciones útiles y un camino de terminación, pero no demuestra resistencia ante DoS ni límites efectivos de CPU/memoria. No se cambió el runtime.
+
+
+## Laboratorio controlado preparado
+
+Se añadió `experiments/resource-abuse-watchdog-lab.html` en esta rama. El laboratorio es independiente de la aplicación y ofrece tres pruebas: bucle infinito sin salida con watchdog externo de 5 segundos, salida continua con límite y watchdog, y asignación acotada de 32 MiB. Incluye detención manual y timeout separado de inicialización.
+
+**Importante:** el laboratorio está preparado, pero todavía no está validado en navegador. No conectar su watchdog al runtime de producción hasta recibir y revisar los resultados de las pruebas. El caso de memoria es una asignación acotada de demostración, no un benchmark ni una medición de memoria física.
