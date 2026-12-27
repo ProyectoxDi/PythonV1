@@ -123,9 +123,6 @@ function startTest(kind){
       }else if(kind==="recreate-fresh"){
         statusNode.textContent="Estado: segundo entorno creado; ejecutando prueba breve.";
         run.watchdog=setTimeout(()=>dispose("RECREATE_FRESH_TIMEOUT: el segundo entorno excedió 10 segundos."),10000);
-        run.recreateObservation=setTimeout(()=>{
-          if(active===run)write("LATE_MESSAGE_OBSERVATION: "+lateMessages+" mensajes tardíos recibidos de entornos anteriores.");
-        },1500);
       }else if(kind==="manual"){
         statusNode.textContent="Estado: bucle activo sin watchdog; pulsa «Detener ahora» para probar la terminación manual.";
         write("MANUAL_STOP_REQUIRED: el programa no devolverá el control por sí solo.");
@@ -139,7 +136,18 @@ function startTest(kind){
       run.outputChars+=String(data.text||"").length;
       if(run.outputChars<=OUTPUT_LIMIT)write(data.text);
     }else if(data.type==="completed"){
-      dispose("TEST_COMPLETADO: Python devolvió el control. Tiempo: "+((performance.now()-run.startedAt)/1000).toFixed(2)+" s.");
+      if(kind==="recreate-fresh"){
+        clearTimeout(run.watchdog);
+        statusNode.textContent="Estado: el segundo entorno terminó; observando 1,5 segundos adicionales.";
+        run.recreateObservation=setTimeout(()=>{
+          if(active===run){
+            write("LATE_MESSAGE_OBSERVATION: "+lateMessages+" mensajes tardíos recibidos de entornos anteriores.");
+            dispose("RECREATE_CYCLE_OK: entorno nuevo ejecutó Python y completó la ventana de observación.");
+          }
+        },1500);
+      }else{
+        dispose("TEST_COMPLETADO: Python devolvió el control. Tiempo: "+((performance.now()-run.startedAt)/1000).toFixed(2)+" s.");
+      }
     }else if(data.type==="error"){
       dispose("ERROR_PYTHON: "+data.message);
     }
