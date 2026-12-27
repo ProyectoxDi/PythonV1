@@ -115,6 +115,10 @@ function stopAndVerify(){
     activeEnvironmentId=0;workerId="";
     $("environment").textContent="Entorno: destruido; confirmación de terminación no recibida.";
     status("iframe eliminado; terminación del Worker no confirmada por instrumentación.");
+    if(stressTest){
+      $("stress-summary").textContent="FALLÓ: no se recibió confirmación de terminación en el ciclo "+(stressTest.completed+1)+".";
+      stressTest=null;
+    }
     controls();
   },2000);
 }
@@ -292,7 +296,12 @@ function onMessage(event){
         setTimeout(stopAndVerify,50);
       }
       pendingInput=null;$("input-panel").style.display="none";log("completed: ejecución correcta.");activeExecutionId=0;status("prueba completada.");controls();break;
-    case "run-error":pendingInput=null;$("input-panel").style.display="none";log("run-error: "+d.message);activeExecutionId=0;status("error de ejecución (esperado en algunas pruebas).");controls();break;
+    case "run-error":
+      if(stressTest&&stressTest.stage==="running"){
+        $("stress-summary").textContent="FALLÓ: la ejecución Python del ciclo "+(stressTest.completed+1)+" terminó con error.";
+        stressTest=null;
+      }
+      pendingInput=null;$("input-panel").style.display="none";log("run-error: "+d.message);activeExecutionId=0;status("error de ejecución (esperado en algunas pruebas).");controls();break;
     case "worker-error":case "worker-create-error":log(d.type+": "+d.message);status("fallo del Worker.");controls();break;
   }
 }
