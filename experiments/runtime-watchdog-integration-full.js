@@ -6,6 +6,7 @@
   const logNode = document.getElementById("log");
   const inputArea = document.getElementById("input-area");
   let outputCapture = "";
+  let outputLoopFinished = false;
   let activeTest = false;
 
   function log(message) {
@@ -15,6 +16,9 @@
   function setOutput(message, type) {
     const value = String(message ?? "");
     outputCapture += value;
+    if (type === "stdout" && value.includes("OUTPUT_LOOP_FINISHED")) {
+      outputLoopFinished = true;
+    }
     log("[" + (type || "stdout") + "] " + value);
   }
 
@@ -27,6 +31,7 @@
 
   function reset(executionMs = 120000, inputWaitMs = 300000) {
     outputCapture = "";
+    outputLoopFinished = false;
     runtime.executionTimeout = executionMs;
     runtime.inputWaitTimeout = inputWaitMs;
     runtime.responseTimeout = 15000;
@@ -146,10 +151,10 @@
     reset(30000);
     scenario("Límite de salida", async () => {
       const result = await runtime.run(
-        "for i in range(100):\\n    print('X' * 1000)\\nprint('OUTPUT_LOOP_FINISHED')"
+        "for i in range(100):\n    print('X' * 1000)\nprint('OUTPUT_LOOP_FINISHED')"
       );
       const warningSeen = outputCapture.includes("Se alcanzó el límite de salida");
-      const loopFinishedSeen = outputCapture.includes("OUTPUT_LOOP_FINISHED");
+      const loopFinishedSeen = outputLoopFinished;
       log("OUTPUT_DIAGNOSTICS: capturedChars=" + outputCapture.length +
         "; warningSeen=" + warningSeen +
         "; loopFinishedSeen=" + loopFinishedSeen);
