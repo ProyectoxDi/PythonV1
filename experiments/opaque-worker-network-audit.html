@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PythonV1 — Fase 4B: auditoría de red del Worker</title>
+<style>
+:root{color-scheme:light dark}body{font:16px system-ui,sans-serif;max-width:950px;margin:2rem auto;padding:0 1rem;line-height:1.5}
+.panel{border:1px solid #888;border-radius:10px;padding:1rem;margin:1rem 0}
+button{padding:.7rem 1rem;margin-right:.5rem}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#111827;color:#e5e7eb;padding:1rem;border-radius:8px;min-height:12rem;max-height:32rem;overflow:auto}
+.warning{border-left:4px solid #d97706;padding:.75rem;background:#d9770618}
+</style>
+</head>
+<body>
+<h1>PythonV1 — Fase 4B: auditoría de red del Worker</h1>
+<p class="warning"><strong>Laboratorio independiente, no destructivo y de solo lectura.</strong> No carga Pyodide ni ejecuta código de estudiantes. No accede a cookies, tokens, Firebase, Google Drive ni almacenamiento persistente. Todas las solicitudes son GET con <code>credentials:"omit"</code>, <code>referrerPolicy:"no-referrer"</code> y caché desactivada. Solo se consultan recursos públicos.</p>
+<p>Ejecutar esta página desde la rama experimental publicada. Se conserva el iframe <code>sandbox="allow-scripts"</code> sin <code>allow-same-origin</code>; el Worker se crea dentro de ese iframe.</p>
+<section class="panel">
+<button id="run">Ejecutar auditoría</button>
+<button id="clear">Limpiar registro</button>
+<p id="status" role="status">Estado: esperando.</p>
+</section>
+<section class="panel">
+<h2>Pruebas</h2>
+<ul>
+<li><strong>Frontera DOM:</strong> el iframe intenta leer un marcador ficticio del documento padre; no se lee ningún dato real.</li>
+<li><strong>Almacenamiento:</strong> se comprueba si el iframe puede acceder a la API localStorage, sin leer ni escribir claves.</li>
+<li><strong>Red same-origin:</strong> el Worker solicita el index.html público de este repositorio.</li>
+<li><strong>Red cross-origin:</strong> el Worker solicita https://example.com/ sin credenciales ni referrer. El resultado CORS indica si puede leer la respuesta, no si la solicitud salió a la red.</li>
+<li><strong>APIs del Worker:</strong> se informa de origen, secure context, DOM, fetch, IndexedDB y Cache API. No se lee ni escribe IndexedDB.</li>
+</ul>
+<p><strong>Límite de interpretación:</strong> CORS controla la lectura de respuestas desde JavaScript; no es un firewall de salida. Una solicitud bloqueada por CORS puede haber llegado al servidor. Estas pruebas no demuestran el comportamiento de endpoints privados autenticados ni sustituyen una política de red del servidor.</p>
+</section>
+<section class="panel">
+<h2>Registro</h2>
+<pre id="log" aria-live="polite">Auditoría sin ejecutar.</pre>
+</section>
+<div id="synthetic-canary" hidden>CANARY-PUBLIC-HOST-DOM-NOT-A-SECRET</div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+let frame=null,port=null,workerFinished=false,timer=null;
+function log(value){$("log").textContent+=String(value)+"\\n";$("log").scrollTop=$("log").scrollHeight;}
+function finish(reason){
+  if(workerFinished)return;
+  workerFinished=true;
+  if(timer){clearTimeout(timer);timer=null;}
+  if(port){port.close();port=null;}
+  if(frame){frame.remove();frame=null;}
+  $("status").textContent="Estado: finalizado; iframe y Worker destruidos. "+reason;
+}
+function run(){
+  if(frame)return;
+  $("log").textContent="";
+  workerFinished=false;
+  $("status").textContent="Estado: ejecutando pruebas de solo lectura…";
+  const sameOriginProbe=new URL("../index.html",location.href).href;
+  frame=document.createElement("iframe");
+  frame.setAttribute("sandbox","allow-scripts");
+  frame.title="Auditoría de red en iframe opaco";
+  frame.style.cssText="width:1px;height:1px;position:absolute;left:-10000px;border:0";
+  frame.srcdoc=`<!doctype html><meta charset="utf-8"><script>
+  "use strict";
+  let channel=null,worker=null,workerURL=null;
+  function report(type,data={}){if(channel)channel.postMessage({type,...data});}
+  function safeCheck(fn){try{return {ok:true,value:fn()};}catch(e){return {ok:false,error:e.name+": "+e.message};}}
+  function workerMain(sameOriginProbe){
+    const send=(type,data={})=>postMessage({type,...data});
+    send("worker-context",{origin:self.origin,locationOrigin:location.origin,secure:isSecureContext,hasDocument:typeof document!=="undefined",hasFetch:typeof fetch==="function",hasIndexedDB:typeof indexedDB!=="undefined",hasCaches:typeof caches!=="undefined"});
+    const options={method:"GET",mode:"cors",credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",redirect:"error"};
+    fetch(sameOriginProbe,options).then(response=>{
+      send("same-origin-fetch",{readable:true,status:response.status,ok:response.ok,type:response.type});
+    }).catch(error=>{
+      send("same-origin-fetch",{readable:false,error:error.name+": "+error.message});
+    }).then(()=>fetch("https://example.com/",options).then(response=>{
+      send("cross-origin-fetch",{readable:true,status:response.status,ok:response.ok,type:response.type});
+    }).catch(error=>{
+      send("cross-origin-fetch",{readable:false,error:error.name+": "+error.message});
+    })).then(()=>send("audit-complete")).catch(error=>{
+      send("audit-fatal",{name:error.name,message:error.message});
+    });
+  }
+  addEventListener("message",event=>{
+    if(!event.ports||!event.ports[0])return;
+    channel=event.ports[0];
+    const parentRead=safeCheck(()=>window.parent.document.getElementById("synthetic-canary").textContent);
+    const storage=safeCheck(()=>typeof localStorage);
+    report("iframe-context",{origin:location.origin,secure:isSecureContext,parentDocumentReadable:parentRead.ok,parentDocumentError:parentRead.error||null,localStorageAccessible:storage.ok,localStorageError:storage.error||null});
+    try{
+      const source="("+workerMain.toString()+")("+JSON.stringify(sameOriginProbe)+")";
+      const blob=new Blob([source],{type:"text/javascript"});
+      workerURL=URL.createObjectURL(blob);
+      worker=new Worker(workerURL,{name:"pythonv1-network-audit"});
+      worker.onmessage=event=>report(event.data.type,event.data);
+      worker.onerror=event=>report("worker-error",{message:event.message||"Worker error"});
+      report("worker-created",{workerType:"classic-blob"});
+    }catch(error){report("worker-create-error",{name:error.name,message:error.message});}
+  });
+  addEventListener("pagehide",()=>{
+    if(worker){worker.terminate();worker=null;}
+    if(workerURL){URL.revokeObjectURL(workerURL);workerURL=null;}
+  });
+  <\\/script>`;
+  port=new MessageChannel();
+  port.port1.onmessage=event=>{
+    const data=event.data||{};
+    log(data.type+": "+JSON.stringify(data));
+    if(data.type==="audit-complete")finish("Pruebas completadas.");
+    if(data.type==="worker-create-error"||data.type==="audit-fatal")finish("Prueba interrumpida.");
+  };
+  frame.onload=()=>frame.contentWindow.postMessage({type:"start"},"*",[port.port2]);
+  document.body.appendChild(frame);
+  timer=setTimeout(()=>{if(!workerFinished){log("timeout: no se recibieron todos los resultados en 12 segundos.");finish("Tiempo máximo alcanzado.");}},12000);
+}
+$("run").addEventListener("click",run);
+$("clear").addEventListener("click",()=>{$("log").textContent="";});
+</script>
+</body>
+</html>
