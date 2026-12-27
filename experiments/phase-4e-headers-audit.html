@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PythonV1 · Fase 4E</title>
+<style>
+body{font:16px/1.55 system-ui,sans-serif;max-width:850px;margin:3rem auto;padding:0 1rem;color:#172033}
+code,pre{background:#f1f4f8;border-radius:6px}pre{padding:1rem;overflow:auto}a{overflow-wrap:anywhere}
+.notice{border-left:4px solid #b7791f;padding:.8rem 1rem;background:#fff8e8}
+</style>
+</head>
+<body>
+<h1>Fase 4E · Auditoría CSP y cabeceras HTTP</h1>
+<p>Este documento guía la inspección de las respuestas reales de Cloudflare Pages y GitHub Pages. No modifica configuración ni envía información a terceros.</p>
+<div class="notice"><strong>Importante:</strong> ejecutar la captura desde la consola DevTools de cada sitio real, no desde esta página de laboratorio. Así se leen las cabeceras y recursos del dominio correcto.</div>
+<h2>Dominios a revisar</h2>
+<ul>
+<li><a href="https://cursos2027.pages.dev/">Cloudflare Pages</a></li>
+<li><a href="https://proyectoxdi.github.io/PythonV1/">GitHub Pages</a></li>
+</ul>
+<h2>Procedimiento</h2>
+<ol>
+<li>Abrir uno de los sitios en una pestaña y abrir DevTools → Console.</li>
+<li>Pegar y ejecutar el bloque de captura que está en <a href="https://github.com/ProyectoxDi/PythonV1/blob/security/phase-4d-xss-hardening/docs/SECURITY-PHASE-4E.md">la documentación de la Fase 4E</a>.</li>
+<li>Copiar el objeto <code>PYTHONV1_PHASE_4E_AUDIT</code> y repetir en el otro hosting.</li>
+<li>Compartir los resultados sin cookies, tokens ni cabeceras de autorización.</li>
+</ol>
+<p>La política CSP no se activará hasta verificar los orígenes legítimos y las necesidades del runtime.</p>
+</body>
+</html>
