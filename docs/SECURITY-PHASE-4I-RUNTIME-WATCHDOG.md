@@ -113,3 +113,17 @@ La prueba debe repetirse. El resultado anterior es **inválido para evaluar el l
 
 Commit de corrección del laboratorio: `971e1598c1bddd9c2626d10d22688189d06adea9`.
 
+
+## Revalidación del límite de salida — aprobada por evidencia del usuario
+
+El usuario repitió el escenario de límite de salida tras la corrección. Resultado observado:
+
+- `warningSeen=true`: se detectó el aviso de límite.
+- `loopFinishedSeen=false`: no se ejecutó el marcador posterior al bucle.
+- `capturedChars=50316`, inferior al umbral de diagnóstico de 52.000 caracteres del laboratorio.
+- El resultado del motor fue `success=true` porque el límite trunca/notifica la salida, pero no detiene por sí mismo el programa Python.
+- `SCENARIO_PASS: Límite de salida`.
+
+La prueba confirma el límite de salida en este escenario. No implica que el motor detenga bucles infinitos que no produzcan salida; esa protección corresponde al watchdog de ejecución. Tampoco convierte el máximo de salida en una cuota de memoria del proceso.
+
+Con esta revalidación, los siete escenarios de integración aportados por el usuario están aprobados: Blockly→Python→Pyodide, NumPy, input() manual, detención manual, límite de salida, concurrencia y ejecución normal. Las pruebas de Google Auth/Drive y navegación/reinicio siguen pendientes para completar la integración global.
