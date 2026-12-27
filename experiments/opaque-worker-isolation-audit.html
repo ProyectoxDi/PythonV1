@@ -72,7 +72,7 @@ function run(){
     const storage=safeCheck(()=>typeof localStorage);
     const cookie=safeCheck(()=>document.cookie.length);
     report("iframe-context",{origin:location.origin,secure:isSecureContext,parentDocumentReadable:parentRead.ok, parentDocumentError:parentRead.error||null,localStorageAccessible:storage.ok,localStorageError:storage.error||null,cookiePropertyAccessible:cookie.ok});
-    const probeURL=new URL("/index.html",document.baseURI).href;
+    const probeURL=new URL("../index.html",document.baseURI).href;
     const source="("+workerMain.toString()+")("+JSON.stringify(probeURL)+")";
     try{
       const workerURL="data:text/javascript;charset=utf-8,"+encodeURIComponent(source);
