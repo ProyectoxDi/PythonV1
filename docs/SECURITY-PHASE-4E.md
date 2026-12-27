@@ -74,7 +74,7 @@ window.addEventListener("securitypolicyviolation", event => {
   console.warn("PYTHONV1_CSP_VIOLATION", item);
 });
 ```
-Después recargar y probar inicio de sesión (sin completar autorización si no es necesario), navegación, editor, ejecución Python y sincronización solo con cuenta de prueba. Consultar `window.__p4eCsp`. No publicar valores sensibles.
+Con el listener instalado, probar navegación, editor, ejecución Python y sincronización solo con cuenta de prueba; consultar `window.__p4eCsp`. El listener no sobrevive a una recarga, por lo que no captura las violaciones ocurridas durante la carga inicial. Para esas violaciones, revisar DevTools → Console y Network después de recargar, o configurar un endpoint de informes controlado en una fase posterior. No publicar valores sensibles.
 
 ## Política de cambios
 No aplicar una CSP de enforcement hasta conocer los orígenes legítimos y las necesidades reales de scripts, estilos, workers, frames, WASM y conexiones. `Content-Security-Policy-Report-Only` se entrega mediante cabecera HTTP, no mediante `meta`. La política de informe no debe confundirse con protección activa.
