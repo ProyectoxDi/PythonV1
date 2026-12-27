@@ -34,8 +34,21 @@ El laboratorio carga el runtime real de esta rama y ofrece cuatro escenarios:
 3. `input()` sin respuesta: debe finalizar por el timeout independiente de espera.
 4. Programa corto: debe completar normalmente.
 
-También incluye detención manual. Los escenarios aún requieren ejecución en navegador; no se consideran aprobados por el mero hecho de estar implementados.
+También incluye detención manual.
+
+### Resultados de navegador aportados por el usuario
+
+Los cuatro escenarios se ejecutaron y devolvieron `SCENARIO_PASS`:
+
+| Escenario | Evidencia observada | Resultado |
+|---|---|---|
+| CPU watchdog | El bucle infinito terminó con `success:false`, `stopped:true`, `timedOut:true`; el entorno fue reiniciado. | Aprobado |
+| `input()` pausa el presupuesto | La respuesta automática llegó tras cinco segundos, fue aceptada y el programa imprimió `Respuesta recibida: respuesta-prueba`; terminó con `success:true`. | Aprobado |
+| `input()` abandonado | La solicitud sin respuesta expiró por inactividad; resultado `timedOut:true` y entorno reiniciado. | Aprobado |
+| Ejecución normal | Se imprimió `WATCHDOG_NORMAL_OK` y terminó con `success:true`. | Aprobado |
+
+Estos resultados validan los cuatro comportamientos concretos del laboratorio en el navegador utilizado. No prueban un límite real de memoria, el comportamiento en todos los navegadores/dispositivos ni la ausencia absoluta de fallos o fugas.
 
 ## Estado
 
-**Implementación inicial realizada; validación de navegador pendiente.** No se ha modificado `feature/google-auth-progress`, `main` ni producción. No se ha habilitado ningún servicio de pago ni Firebase Storage.
+**Implementación inicial y cuatro escenarios de laboratorio aprobados por el usuario.** La integración completa con Blockly, paquetes Python, `input()` manual, detención manual, límite de salida, concurrencia, Google Auth y Drive todavía está pendiente. No se ha modificado `feature/google-auth-progress`, `main` ni producción. No se ha habilitado ningún servicio de pago ni Firebase Storage.
