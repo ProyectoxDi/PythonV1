@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PythonV1 — Integración watchdog del runtime</title>
+</head>
+<body>
+  <main>
+    <h1>Prueba de integración del watchdog</h1>
+    <p>Laboratorio aislado. Ejecuta cada escenario por separado. Requiere un navegador compatible con JSPI y acceso a la CDN de Pyodide.</p>
+    <p><strong>Configuración de prueba:</strong> watchdog Python 3 s; espera de input() 4–15 s según escenario.</p>
+    <button id="cpu">1. Bucle infinito: debe terminar por watchdog</button>
+    <button id="input-pause">2. input() tarda 5 s: debe completar sin consumir watchdog</button>
+    <button id="input-idle">3. input() abandonado: debe terminar por espera máxima</button>
+    <button id="normal">4. Programa corto: debe completar</button>
+    <button id="stop">Detener ejecución actual</button>
+    <button id="clear">Limpiar registro</button>
+    <h2>Registro</h2>
+    <pre id="log" aria-live="polite"></pre>
+  </main>
+  <script defer src="../js/python-runtime.js"></script>
+  <script defer src="./runtime-watchdog-integration.js"></script>
+</body>
+</html>
