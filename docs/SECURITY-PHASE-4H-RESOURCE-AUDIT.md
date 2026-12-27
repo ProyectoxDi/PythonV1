@@ -55,9 +55,18 @@ El usuario ejecutó las tres pruebas en navegador y compartió estos resultados:
 - El resultado visible no cuantifica la fluidez de toda la interfaz ni la latencia exacta del watchdog.
 - En la siguiente iteración del laboratorio se añadieron pruebas para detención manual y asignación progresiva acotada de memoria. Esos dos escenarios aún requieren ejecución en navegador. La recreación posterior del runtime y la ausencia de mensajes tardíos también siguen pendientes.
 
+## Resultados adicionales del laboratorio aportados por el usuario
+
+El usuario ejecutó las pruebas 4 y 5 en navegador:
+
+4. **Detención manual:** después de iniciar un bucle infinito, el laboratorio mostró `MANUAL_STOP_REQUIRED`; al pulsar «Detener ahora», mostró `STOP_OK`. Esto confirma que el documento principal pudo terminar el iframe bajo petición manual mientras Python no devolvía el control.
+5. **Memoria progresiva:** se asignaron cuatro bloques de 16 MiB (64 MiB en total), se informó `MEMORY_PROGRESS_OK`, se eliminaron las referencias Python (`MEMORY_RELEASE_REQUESTED`) y el intérprete devolvió el control en 1,91 segundos (`TEST_COMPLETADO`). Esto demuestra que esa carga acotada pudo completarse en ese navegador; no mide el pico real de memoria ni confirma que el recolector o el navegador devolvieran inmediatamente la memoria al sistema operativo.
+
+Ambos escenarios concretos quedan aprobados con esos límites. Sigue pendiente probar detener y recrear el entorno y observar mensajes tardíos tras la terminación.
+
 ## Estado
 
-**Validación parcial favorable.** Se aprueban los tres escenarios concretos ejecutados en el laboratorio, con el alcance y las limitaciones descritas. La fase 4H completa permanece pendiente hasta probar detención manual, ciclo detener/recrear, mensajes tardíos y una prueba de memoria progresiva acotada. El runtime funcional no se ha modificado. No se cambió el runtime.
+**Validación parcial favorable.** Se aprueban cinco escenarios concretos ejecutados en el laboratorio (CPU infinito, salida continua, asignación de 32 MiB, detención manual y asignación progresiva de 64 MiB), con el alcance y las limitaciones descritas. La fase 4H completa permanece pendiente hasta probar el ciclo detener/recrear y la ausencia de mensajes tardíos. El runtime funcional no se ha modificado. No se cambió el runtime.
 
 
 ## Laboratorio controlado preparado
