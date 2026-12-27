@@ -118,15 +118,21 @@ function run(){
       await testFetch("cross-origin-cors-fetch","https://example.com/","cors");
       await testFetch("cross-origin-no-cors-fetch","https://example.com/","no-cors");
       await testIndexedDB();
-      send("termination-ready",{message:"Pruebas completadas; Worker listo para terminación externa."});
-      const until=performance.now()+5000;
-      while(performance.now()<until){}
-      send("worker-survived-termination-window",{unexpected:true});
+      send("termination-ready",{message:"Pruebas completadas; esperando orden de terminación desde la página principal."});
+      setTimeout(()=>send("worker-late-probe",{unexpected:true}),250);
     })().catch(error=>send("worker-fatal",{name:error.name,message:error.message}));
   }
   addEventListener("message",event=>{
     if(!event.ports||!event.ports[0])return;
     channel=event.ports[0];
+    channel.onmessage=command=>{
+      if(command.data?.type==="terminate-worker"){
+        if(worker){worker.terminate();worker=null;}
+        if(workerURL){URL.revokeObjectURL(workerURL);workerURL=null;}
+        report("worker-terminated",{method:"Worker.terminate()",dbName});
+      }
+    };
+    channel.start?.();
     const parentRead=safeCheck(()=>window.parent.document.getElementById("synthetic-canary"));
     const storage=safeCheck(()=>typeof localStorage);
     report("iframe-context",{origin:location.origin,secure:isSecureContext,parentDocumentReadable:parentRead.ok,parentDocumentError:parentRead.error||null,localStorageAccessible:storage.ok,localStorageError:storage.error||null});
@@ -141,10 +147,6 @@ function run(){
         report(data.type,data);
         if(data.type==="termination-ready"&&!workerDone){
           workerDone=true;
-          worker.terminate();worker=null;
-          if(workerURL){URL.revokeObjectURL(workerURL);workerURL=null;}
-          report("worker-terminated",{method:"Worker.terminate()",dbName});
-          setTimeout(()=>report("termination-observation-complete",{observationMs:1500}),1500);
         }
       };
       worker.onerror=e=>report("worker-error",{message:e.message||"Worker error"});
@@ -160,11 +162,22 @@ function run(){
   port.port1.onmessage=event=>{
     const data=event.data||{};
     if(terminationSeen&&data.type!=="termination-observation-complete")lateMessages++;
-    if(data.type==="worker-terminated")terminationSeen=true;
+    if(data.type==="termination-ready"&&!terminationSeen){
+      port.port1.postMessage({type:"terminate-worker"});
+    }
+    if(data.type==="worker-terminated"&&!terminationSeen){
+      terminationSeen=true;
+      terminationTimer=setTimeout(()=>{
+        if(!finished){
+          port?.postMessage({type:"unused"});
+          log("termination-observation-complete: "+JSON.stringify({observationMs:1500}));
+          log("late-message-count: "+lateMessages);
+          cleanup(lateMessages===0?"Sin mensajes tardíos durante 1500 ms.":"Se detectaron mensajes posteriores a la terminación.");
+        }
+      },1500);
+    }
     log(data.type+": "+JSON.stringify(data));
     if(data.type==="termination-observation-complete"){
-      log("late-message-count: "+lateMessages);
-      cleanup(lateMessages===0?"Sin mensajes tardíos durante 1500 ms.":"Se detectaron mensajes posteriores a la terminación.");
     }
     if(data.type==="worker-create-error"||data.type==="worker-fatal")cleanup("Prueba interrumpida.");
   };
