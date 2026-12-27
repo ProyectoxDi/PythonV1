@@ -104,3 +104,12 @@ Commits de corrección:
 ## Estado
 
 **Implementación inicial y cuatro escenarios del laboratorio básico aprobados por el usuario.** La validación ampliada de Blockly, paquetes Python, `input()` manual, detención manual, límite de salida y concurrencia está pendiente de ejecución. Google Auth y Drive no cambiaron en esta rama; su operación en vivo todavía no se ha revalidado. No se ha modificado `feature/google-auth-progress`, `main` ni producción. No se ha habilitado ningún servicio de pago ni Firebase Storage.
+
+## Corrección del laboratorio de límite de salida
+
+La repetición inicial no llegó a probar el límite del runtime: el código de prueba contenía los caracteres literales `\\n` en lugar de saltos de línea, por lo que Python devolvió `SyntaxError`. Además, el detector del marcador final podía confundir el texto del traceback con una salida real. Se corrigió el laboratorio para enviar saltos de línea reales en el código Python y detectar `OUTPUT_LOOP_FINISHED` exclusivamente en mensajes de tipo `stdout`.
+
+La prueba debe repetirse. El resultado anterior es **inválido para evaluar el límite de salida** y no se considera un fallo del límite en sí mismo ni una aprobación.
+
+Commit de corrección del laboratorio: `971e1598c1bddd9c2626d10d22688189d06adea9`.
+
