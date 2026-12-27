@@ -75,8 +75,8 @@ function run(){
     const probeURL=new URL("/index.html",document.baseURI).href;
     const source="("+workerMain.toString()+")("+JSON.stringify(probeURL)+")";
     try{
-      const blob=new Blob([source],{type:"text/javascript"});
-      worker=new Worker(URL.createObjectURL(blob));
+      const workerURL="data:text/javascript;charset=utf-8,"+encodeURIComponent(source);
+      worker=new Worker(workerURL,{type:"module",name:"pythonv1-isolation-audit"});
       worker.onmessage=e=>report(e.data.type,e.data);
       worker.onerror=e=>report("worker-error",{message:e.message||"Worker error"});
       report("worker-created",{urlOrigin:new URL(probeURL).origin});
