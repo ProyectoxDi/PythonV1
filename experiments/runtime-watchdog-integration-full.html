@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PythonV1 — Integración completa del watchdog</title>
+</head>
+<body>
+  <main>
+    <h1>Fase 4I-B — Integración del runtime</h1>
+    <p>Laboratorio aislado que carga Blockly, los bloques personalizados y el runtime real de esta rama. Ejecuta cada escenario por separado.</p>
+    <p><strong>Importante:</strong> no es producción. Requiere conexión a Internet y navegador compatible con JSPI.</p>
+    <section>
+      <h2>Escenarios</h2>
+      <button id="test-blockly">1. Blockly → Python → Pyodide</button>
+      <button id="test-package">2. Importar paquete (NumPy)</button>
+      <button id="test-input">3. input() manual</button>
+      <button id="test-stop">4. Detención manual</button>
+      <button id="test-output">5. Límite de salida</button>
+      <button id="test-concurrency">6. Bloqueo de concurrencia</button>
+      <button id="test-normal">7. Ejecución normal</button>
+      <button id="stop">Detener ejecución actual</button>
+      <button id="clear">Limpiar registro</button>
+    </section>
+    <section>
+      <h2>Entrada Python</h2>
+      <div id="input-area">El formulario aparecerá cuando Python solicite input().</div>
+    </section>
+    <section>
+      <h2>Registro</h2>
+      <pre id="log" aria-live="polite"></pre>
+    </section>
+    <div id="blockly-host" style="position:absolute;left:-10000px;width:800px;height:500px"></div>
+  </main>
+  <script defer src="../vendor/blockly/blockly_compressed.js"></script>
+  <script defer src="../vendor/blockly/blocks_compressed.js"></script>
+  <script defer src="../vendor/blockly/python_compressed.js"></script>
+  <script defer src="../vendor/blockly/msg/es.js"></script>
+  <script defer src="../js/blocks.js"></script>
+  <script defer src="../js/blocks-extra.js"></script>
+  <script defer src="../js/python-runtime.js"></script>
+  <script defer src="./runtime-watchdog-integration-full.js"></script>
+</body>
+</html>
