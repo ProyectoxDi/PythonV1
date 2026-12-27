@@ -1,36 +1,37 @@
-# PythonV1 — Propuesta de endurecimiento CSP (Fase 4E)
+# PythonV1 — CSP Enforcement (Fase 4E)
 
-## Estado y alcance
+## Estado
 
-**Estado: propuesta técnica; no activar todavía.**
+**Estado: Enforcement preparado en una rama aislada; pendiente de validación funcional del Preview.**
 
-Esta rama se creó desde `security/phase-4d-xss-hardening` en el commit
-`2a5ef5da8c72a0cc27016dec39a97a204799ae72`.
+Rama: `security/phase-4e-csp-enforcement-proposal`
 
-La rama es independiente. Este cambio documental no modifica `_headers`, el código de la aplicación, la rama funcional, `main`, ni ningún despliegue de producción.
+Commit anterior de la rama: `2198d226b4dd533b1721328258dfecb81ebbf355`.
 
-## Evidencia disponible
+Cambio aplicado en esta fase: se reemplazó únicamente el nombre de la cabecera
+`Content-Security-Policy-Report-Only` por `Content-Security-Policy` en
+`_headers`. Se conservaron las mismas directivas y las cabeceras adicionales.
+No se modificó código de aplicación, Firebase, OAuth, el runtime Python ni el
+sandbox del iframe.
 
-En el Preview Cloudflare `https://6fb76d62.cursos2027.pages.dev`:
+No se modificaron `main`, `feature/google-auth-progress`, ni configuración de
+la rama de producción. El cambio está destinado exclusivamente al Preview de
+esta rama.
 
-- HTTP 200.
-- Se observó `Content-Security-Policy-Report-Only` con la política candidata.
-- Se observaron `X-Content-Type-Options: nosniff`,
-  `X-Frame-Options: DENY` y
-  `Referrer-Policy: strict-origin-when-cross-origin`.
-- El usuario ejecutó pruebas de navegación, Blockly, Pyodide, `input()`,
-  paquetes Python, autenticación Google y sincronización Drive.
-- El monitor instalado en el documento principal informó
-  `totalViolations: 0`.
+## Decisión de embedding
 
-Esta evidencia es favorable, pero no demuestra ausencia total de violaciones:
-el listener se instaló después de la carga inicial y no garantiza capturar
-eventos de documentos iframe independientes, ventanas emergentes u otros
-contextos. Tampoco es una prueba de penetración ni certifica la ausencia de XSS.
+El responsable del proyecto confirmó que PythonV1 **no necesita integrarse
+mediante iframe en plataformas externas**. Por ello se conserva:
 
-## Política candidata actualmente observada
+- `frame-ancestors 'none'` en CSP.
+- `X-Frame-Options: DENY`.
 
-La cabecera Report-Only observada en el Preview es:
+Esto bloquea la incrustación externa y reduce el riesgo de clickjacking. No
+impide que la propia aplicación cargue su iframe interno de ejecución Python;
+`frame-ancestors` regula quién puede incrustar la página, no los frames que
+la página incorpora.
+
+## Política aplicada en Preview
 
 ```text
 default-src 'self';
@@ -48,100 +49,72 @@ worker-src 'self' blob:;
 manifest-src 'self'
 ```
 
-Se conserva el principio de mínimo privilegio:
-- No añadir `'unsafe-inline'` ni `'unsafe-eval'` por conveniencia.
-- Mantener `object-src 'none'` y `base-uri 'self'`.
-- Mantener el iframe Python sin `allow-same-origin`.
-- No ampliar dominios hasta observar una dependencia legítima que lo requiera.
+Cabeceras adicionales:
 
-## Evaluación de orígenes y directivas
+- `X-Content-Type-Options: nosniff`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `X-Frame-Options: DENY`
 
-### Scripts
+No se añadieron `'unsafe-inline'`, `'unsafe-eval'` ni nuevos orígenes. Se
+mantienen `'wasm-unsafe-eval'` y `blob:` por las necesidades observadas de
+WebAssembly, Pyodide y workers Blob. El iframe Python conserva
+`sandbox="allow-scripts"` sin `allow-same-origin`.
 
-El HTML carga Firebase compat desde `www.gstatic.com`; el código también
-utiliza Pyodide desde `cdn.jsdelivr.net` y el SDK/API de Google mediante
-`apis.google.com` según los flujos correspondientes. Estos orígenes ya están
-incluidos.
+## Evidencia previa
 
-No se añade automáticamente `https://accounts.google.com` a `script-src`:
-la revisión del HTML no muestra una carga directa de
-`https://accounts.google.com/gsi/client`, y el flujo probado usa
-`firebase.auth.GoogleAuthProvider().signInWithPopup()`. El origen
-`accounts.google.com` permanece en `frame-src`. Si DevTools/Network muestra
-una carga de script de ese origen dentro del documento protegido, se deberá
-evaluar y documentar antes de añadirlo.
+En un Preview anterior, el usuario verificó HTTP 200, la cabecera CSP
+Report-Only y las cabeceras de endurecimiento. Tras ejecutar los siete flujos
+funcionales, el monitor del documento principal informó cero violaciones.
 
-### Conexiones
+Esa evidencia es favorable, pero no demuestra ausencia total de violaciones:
+el monitor se instaló después de la carga inicial y no garantiza capturar
+eventos de documentos iframe independientes, ventanas emergentes u otros
+contextos. Tampoco es una prueba de penetración.
 
-`connect-src` contempla Google Drive API, Firebase Auth/Token, dominios
-Google APIs/Gstatic y CDN Pyodide. La lista de recursos de una sesión no es
-exhaustiva. Antes de Enforcement se deben revisar Network durante la carga
-completa, ejecución con paquetes y sincronización.
+## Validación obligatoria del Preview con Enforcement
 
-### Frames y aislamiento
+Primero confirmar en DevTools/Network que la respuesta principal contiene
+`Content-Security-Policy` y que no depende únicamente de
+`Content-Security-Policy-Report-Only`. Revisar Console desde antes de una
+recarga completa.
 
-`frame-src` permite los frames necesarios observados para Google/Firebase y
-Blob. No añadir `allow-same-origin` al iframe de ejecución.
+Ejecutar y registrar:
 
-`frame-ancestors 'none'` impide que el sitio sea embebido por cualquier
-origen. `X-Frame-Options: DENY` refuerza la misma decisión. Antes de adoptar
-estas cabeceras se debe confirmar expresamente que PythonV1 no necesita
-integrarse como iframe en otro portal, LMS o sitio institucional. Si se
-necesita embedding legítimo, diseñar una lista explícita de orígenes y retirar
-la política incompatible; no usar `DENY` por defecto sin esa decisión.
+1. Carga inicial y navegación por la academia.
+2. Blockly: carga, toolbox, bloques e interacciones.
+3. Ejecución de código Python mediante Pyodide.
+4. `input()`, entrada del usuario y consola.
+5. Carga y uso de paquetes Python.
+6. Inicio de sesión Google con cuenta de prueba, sin compartir credenciales.
+7. Sincronización y recuperación del progreso en Drive con datos de prueba.
+8. Recarga completa y navegación de retorno.
+9. Errores y recuperación: revisar Console y Network, sin usar datos reales.
 
-### Estilos
+Revisar también los frames y contextos implicados. Si una función legítima se
+bloquea, registrar la directiva y el recurso exacto; corregir solo el permiso
+mínimo necesario. No añadir comodines amplios ni directivas inseguras como
+solución rápida.
 
-Se conserva `style-src 'self'` sin `'unsafe-inline'`. La prueba Report-Only
-no registró violaciones durante las acciones realizadas. Antes de Enforcement,
-revisar errores CSP de estilos en carga inicial y en interacciones Blockly.
-Si aparecen, preferir clases CSS, hojas de estilo externas o nonces/hashes
-aplicables; no habilitar inline globalmente sin análisis.
+## Criterios de aceptación
 
-### WASM, Blob y workers
-
-Se conservan `'wasm-unsafe-eval'` y `blob:` para la arquitectura Pyodide/
-WebAssembly y la creación de Worker/recursos Blob. No se amplía a
-`'unsafe-eval'`.
-
-## Plan de transición propuesto
-
-1. Mantener la política actual en Report-Only mientras se obtiene evidencia
-   adicional de carga inicial, Network y contexto iframe.
-2. Confirmar el requisito de embedding (si existe) antes de mantener
-   `frame-ancestors 'none'` y `X-Frame-Options: DENY`.
-3. Preparar un cambio separado en `_headers` de esta rama de propuesta:
-   reemplazar únicamente el nombre de la cabecera
-   `Content-Security-Policy-Report-Only` por
-   `Content-Security-Policy`, conservando inicialmente las mismas directivas.
-4. Desplegar exclusivamente el Preview de esta rama; no cambiar la rama de
-   producción ni los dominios.
-5. Probar navegación, Blockly, Python, `input()`, paquetes, Google Auth,
-   Drive, recarga, navegación de retorno y los casos de error. Revisar Console
-   y Network desde antes de la recarga. Verificar también los documentos
-   iframe/contextos que participen.
-6. Si una función falla, revertir el Preview a Report-Only y corregir la
-   directiva mínima necesaria. No añadir comodines amplios ni
-   `'unsafe-inline'`/`'unsafe-eval'` como solución rápida.
-7. Documentar la evidencia y solicitar revisión antes de cualquier integración
-   o cambio en producción.
-
-## Criterios de aceptación para Enforcement
-
-- No quedan violaciones CSP legítimas sin resolver en los flujos probados.
-- No se bloquean scripts, estilos, conexiones, frames, workers o recursos WASM
-  requeridos.
+- La respuesta Preview aplica CSP en modo Enforcement.
+- Los nueve escenarios anteriores completan correctamente.
+- No hay bloqueos CSP legítimos sin resolver en los flujos probados.
 - Google Auth y Drive funcionan con una cuenta de prueba.
-- El sandbox de Python conserva su aislamiento actual.
-- La política anti-embedding está confirmada como requisito del producto.
-- El Preview funciona después de recarga completa y en las rutas funcionales
-  relevantes.
-- El resultado se documenta con commit, cabeceras observadas y pruebas del
+- El iframe de ejecución conserva su aislamiento.
+- El sitio no puede ser incrustado desde un origen externo.
+- Se documentan URL Preview, commit, cabeceras observadas y resultados de
   navegador.
 
-## Decisión actual
+## Límites y decisión
 
-**No activar Enforcement todavía.** El resultado de cero violaciones justifica
-preparar la siguiente prueba aislada, no promover directamente la política a
-producción. Esta propuesta no autoriza merge, cambio de rama de producción ni
-despliegue de producción.
+Esta fase todavía **no está aprobada**: el cambio de cabecera se ha preparado,
+pero requiere validación en el Preview generado por Cloudflare y pruebas del
+navegador del usuario.
+
+Un resultado satisfactorio valida la política para los escenarios probados;
+no equivale a una certificación de seguridad, pentest completo ni garantía
+contra todos los ataques.
+
+No se autoriza merge, cambio de rama de producción ni despliegue de producción
+como parte de esta fase.
