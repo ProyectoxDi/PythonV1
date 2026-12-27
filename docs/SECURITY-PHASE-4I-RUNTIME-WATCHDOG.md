@@ -36,6 +36,36 @@ El laboratorio carga el runtime real de esta rama y ofrece cuatro escenarios:
 
 También incluye detención manual.
 
+### Laboratorio ampliado de integración (nuevo)
+
+- `experiments/runtime-watchdog-integration-full.html`
+- `experiments/runtime-watchdog-integration-full.js`
+- [Abrir laboratorio ampliado](https://raw.githack.com/ProyectoxDi/PythonV1/77504f9e3922337ae20247b8fbe1d801e215d497/experiments/runtime-watchdog-integration-full.html)
+
+Este laboratorio carga las bibliotecas Blockly autoalojadas del repositorio, los registros reales de bloques personalizados y `js/python-runtime.js`. Incluye siete escenarios que deben ejecutarse individualmente:
+
+1. Generación de Python desde Blockly y ejecución en Pyodide.
+2. Importación de NumPy mediante `loadPackagesFromImports`.
+3. `input()` con formulario manual y confirmación del runtime.
+4. Detención manual durante un bucle infinito.
+5. Límite de salida de 50.000 caracteres.
+6. Rechazo de una segunda ejecución concurrente y detención de la primera.
+7. Ejecución normal.
+
+El laboratorio ampliado está creado, pero **sus siete escenarios todavía no han sido ejecutados por el usuario**. La prueba de Blockly construye un bloque `text_print` conectado a un bloque `text`, genera Python con el generador del proyecto y envía el resultado al runtime real.
+
+### Verificación estática de integración
+
+Se compararon los SHA de los archivos entre `feature/google-auth-progress` y esta rama:
+
+- `js/editor.js`: idéntico.
+- `js/google-auth.js`: idéntico.
+- `js/drive-sync.js`: idéntico.
+- `index.html`: idéntico.
+- `js/python-runtime.js`: distinto, por la implementación del watchdog.
+
+Por tanto, la rama no introduce cambios en el código del editor, autenticación, sincronización Drive ni en el orden de carga de la aplicación. Esto es evidencia estática, no una prueba de funcionamiento en vivo de Google Auth/Drive.
+
 ### Resultados de navegador aportados por el usuario
 
 Los cuatro escenarios se ejecutaron y devolvieron `SCENARIO_PASS`:
@@ -51,4 +81,4 @@ Estos resultados validan los cuatro comportamientos concretos del laboratorio en
 
 ## Estado
 
-**Implementación inicial y cuatro escenarios de laboratorio aprobados por el usuario.** La integración completa con Blockly, paquetes Python, `input()` manual, detención manual, límite de salida, concurrencia, Google Auth y Drive todavía está pendiente. No se ha modificado `feature/google-auth-progress`, `main` ni producción. No se ha habilitado ningún servicio de pago ni Firebase Storage.
+**Implementación inicial y cuatro escenarios del laboratorio básico aprobados por el usuario.** La validación ampliada de Blockly, paquetes Python, `input()` manual, detención manual, límite de salida y concurrencia está pendiente de ejecución. Google Auth y Drive no cambiaron en esta rama; su operación en vivo todavía no se ha revalidado. No se ha modificado `feature/google-auth-progress`, `main` ni producción. No se ha habilitado ningún servicio de pago ni Firebase Storage.
