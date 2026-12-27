@@ -53,7 +53,7 @@ El usuario ejecutó las tres pruebas en navegador y compartió estos resultados:
 - Las pruebas 1 y 2 demuestran que el temporizador del documento principal sigue actuando y puede eliminar el iframe mientras el runtime está ocupado ejecutando Python.
 - La prueba 3 demuestra que una asignación puntual de 32 MiB pudo completarse en ese entorno. No mide memoria máxima ni demuestra tolerancia a asignaciones crecientes.
 - El resultado visible no cuantifica la fluidez de toda la interfaz ni la latencia exacta del watchdog.
-- No se ha probado todavía la detención manual, la recreación posterior del runtime, la ausencia de mensajes tardíos en esta variante del laboratorio ni una carga progresiva de memoria.
+- En la siguiente iteración del laboratorio se añadieron pruebas para detención manual y asignación progresiva acotada de memoria. Esos dos escenarios aún requieren ejecución en navegador. La recreación posterior del runtime y la ausencia de mensajes tardíos también siguen pendientes.
 
 ## Estado
 
@@ -62,6 +62,6 @@ El usuario ejecutó las tres pruebas en navegador y compartió estos resultados:
 
 ## Laboratorio controlado preparado
 
-Se añadió `experiments/resource-abuse-watchdog-lab.html` en esta rama. El laboratorio es independiente de la aplicación y ofrece tres pruebas: bucle infinito sin salida con watchdog externo de 5 segundos, salida continua con límite y watchdog, y asignación acotada de 32 MiB. Incluye detención manual y timeout separado de inicialización.
+Se añadió y amplió `experiments/resource-abuse-watchdog-lab.html` en esta rama. El laboratorio es independiente de la aplicación y ofrece cinco pruebas: bucle infinito sin salida con watchdog externo de 5 segundos; salida continua con límite y watchdog; asignación acotada de 32 MiB; bucle infinito para probar detención manual (sin watchdog automático); y asignación progresiva de cuatro bloques de 16 MiB (64 MiB en total), con timeout externo de 15 segundos. El timeout de inicialización permanece separado (120 segundos).
 
-**Importante:** el laboratorio está preparado, pero todavía no está validado en navegador. No conectar su watchdog al runtime de producción hasta recibir y revisar los resultados de las pruebas. El caso de memoria es una asignación acotada de demostración, no un benchmark ni una medición de memoria física.
+**Importante:** el laboratorio está preparado, pero todavía no está validado en navegador. No conectar su watchdog al runtime de producción hasta recibir y revisar los resultados de las pruebas. La prueba progresiva reserva como máximo 64 MiB en bloques explícitos y libera las referencias Python al finalizar; esto no garantiza que el runtime o el navegador devuelvan inmediatamente la memoria al sistema operativo. No es un benchmark ni una medición de memoria física. La rama funcional y producción no se modificaron.
