@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PythonV1 — Fase 3: estrés y concurrencia</title>
+<style>
+:root{color-scheme:light dark}body{font:16px system-ui,sans-serif;max-width:960px;margin:2rem auto;padding:0 1rem;line-height:1.5}
+button{padding:.65rem .85rem;margin:.25rem}button:disabled{opacity:.45}.panel{border:1px solid #888;border-radius:10px;padding:1rem;margin:1rem 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#111827;color:#e5e7eb;padding:1rem;border-radius:8px;min-height:14rem;max-height:36rem;overflow:auto}
+.warning{border-left:4px solid #d97706;padding:.75rem;background:#d9770618}
+</style></head><body>
+<h1>PythonV1 — fase 3: estrés, aislamiento y concurrencia</h1>
+<p class="warning"><strong>Laboratorio experimental e independiente.</strong> No conectar a Firebase, Google Drive, OAuth ni datos de estudiantes. Conserva iframe <code>sandbox="allow-scripts"</code> sin <code>allow-same-origin</code>. Pyodide 0.314.0 desde jsDelivr.</p>
+<section class="panel"><h2>Control del entorno</h2><button id="boot">Crear entorno</button><button id="stop" disabled>Detener entorno</button><button id="basic" disabled>Python básico</button><button id="input" disabled>Prueba input()</button><button id="long" disabled>Ejecución prolongada (detener manualmente)</button><p id="status">Esperando.</p><p id="env">Sin entorno.</p></section>
+<section class="panel"><h2>Pruebas automatizadas</h2><button id="stress" disabled>Ejecutar 10 ciclos de creación / ejecución / destrucción</button><button id="concurrency" disabled>Probar rechazo de ejecución concurrente</button><button id="isolation" disabled>Preparar variable para prueba de aislamiento</button><p id="progress">Ciclos: 0 / 10</p><small>El test de estrés crea un entorno, ejecuta Python, espera confirmación y destruye el iframe antes de iniciar el siguiente ciclo.</small></section>
+<section class="panel"><h2>Registro</h2><button id="clear">Limpiar</button><pre id="log">Registro de fase 3…</pre></section>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),CDN="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
+let frame=null,port=null,ready=false,busy=false,stopPending=false,envNo=0,workerName="",runNo=0;
+let autoStress=false,stressCount=0,stressWait=null,expectedEnv=0;
+function log(s){$("log").textContent+=String(s)+"\n";$("log").scrollTop=$("log").scrollHeight}
+function status(s){$("status").textContent=s}
+function controls(){const live=!!frame||stopPending;$("boot").disabled=live;$("stop").disabled=!frame;
+for(const id of ["basic","input","long","concurrency","isolation"])$(id).disabled=!ready||busy||autoStress;
+$("stress").disabled=live||autoStress}
+function send(type,data={}){if(port)port.postMessage({type,...data})}
+function closeHost(reason){if(port){port.close();port=null}if(frame){frame.remove();frame=null}ready=false;busy=false;stopPending=false;expectedEnv=0;workerName="";$("env").textContent="Entorno destruido.";status(reason);controls()}
+function stop(){if(!frame||stopPending)return;stopPending=true;ready=false;const old=frame;frame=null;log("stop-request: entorno "+envNo+"; eliminando iframe.");old.remove();setTimeout(()=>{if(stopPending){log("stop-observation: iframe eliminado; se cierra canal anfitrión.");closeHost("Entorno destruido; sin confirmación de mensajes tardíos.")}},700)}
+function makeFrame(){
+ if(frame||stopPending)return;
+ envNo++;expectedEnv=envNo;workerName="phase3-env-"+envNo+"-worker";ready=false;busy=false;
+ $("env").textContent="Entorno "+envNo+" inicializando…";status("Inicializando Pyodide…");
+ const f=document.createElement("iframe");frame=f;f.title="Python aislado fase 3";f.setAttribute("sandbox","allow-scripts");f.style.cssText="position:absolute;width:1px;height:1px;left:-10000px;border:0";
+ f.srcdoc=`<!doctype html><meta charset="utf-8"><script>
+ "use strict";let w=null,ch=null,eid=0,wid="";
+ function out(type,data={}){if(ch)ch.postMessage({type,environmentId:eid,workerId:wid,...data})}
+ function main(){
+  let py=null,active=0,seq=0,inputs=new Map();
+  const post=(type,data={})=>self.postMessage({type,executionId:active,...data});
+  async function init(){const m=await import("${CDN}pyodide.mjs");py=await m.loadPyodide({indexURL:"${CDN}"});py.setStdout({batched:s=>post("stdout",{text:s})});py.setStderr({batched:s=>post("stderr",{text:s})});py.globals.set("__input",p=>new Promise(resolve=>{const id=++seq;inputs.set(id,resolve);post("input-request",{requestId:id,prompt:String(p||"")})}));py.runPython("from pyodide.ffi import run_sync\\nimport builtins\\ndef _inp(p=''):\\n return run_sync(__input(str(p)))\\nbuiltins.input=_inp\\ninput=_inp");post("ready",{version:py.version,jspi:typeof WebAssembly.Suspending==="function"})}
+  const readyP=init().catch(e=>post("init-error",{message:String(e)}));
+  self.onmessage=async ev=>{const d=ev.data||{};if(d.type==="input-response"){const r=inputs.get(d.requestId);if(r){inputs.delete(d.requestId);r(String(d.value||""))}return}
+   if(d.type!=="run")return;if(active){post("run-rejected",{requestedExecutionId:d.executionId,activeExecutionId:active,reason:"busy"});return}
+   active=d.executionId;try{post("run-stage",{stage:"accepted"});await readyP;if(!py)throw Error("Pyodide no disponible");post("run-stage",{stage:"package-scan"});await py.loadPackagesFromImports(d.code);py.globals.set("__src",d.code);post("run-stage",{stage:"python-start"});await py.runPythonAsync("exec(__src)");post("completed",{})}catch(e){post("run-error",{message:e?.stack||String(e)})}finally{active=0;for(const [id,resolve] of inputs){resolve("");inputs.delete(id)}}};
+ }
+ addEventListener("message",function connect(ev){if(ev.source!==parent||ev.data?.type!=="CONNECT"||ev.ports.length!==1)return;removeEventListener("message",connect);ch=ev.ports[0];eid=ev.data.environmentId;wid=ev.data.workerId;ch.onmessage=ev=>{if(w)w.postMessage(ev.data)};ch.start();out("iframe-context",{origin:self.origin,secure:self.isSecureContext});try{const src="("+main.toString()+")()";w=new Worker("data:text/javascript;charset=utf-8,"+encodeURIComponent(src),{type:"module",name:wid});w.onmessage=ev=>out(ev.data?.type||"worker-message",ev.data||{});w.onerror=ev=>out("worker-error",{message:ev.message})}catch(e){out("worker-create-error",{message:String(e)})}});
+ addEventListener("pagehide",()=>{out("iframe-pagehide");if(w){w.terminate();w=null;out("worker-terminate-called")}});
+ <\/script>`;
+ f.addEventListener("load",()=>{if(frame!==f)return;const mc=new MessageChannel();port=mc.port1;port.onmessage=onMessage;port.start();f.contentWindow.postMessage({type:"CONNECT",environmentId:envNo,workerId},"*",[mc.port2])},{once:true});
+ document.body.appendChild(f);controls()
+}
+function run(code){if(!ready||busy)return;busy=true;runNo++;send("run",{executionId:runNo,code});controls()}
+function onMessage(ev){const d=ev.data||{};if(d.environmentId!==undefined&&d.environmentId!==expectedEnv){log("STALE-MESSAGE: ignorado de entorno "+d.environmentId);return}
+ if(d.type==="iframe-context")log("iframe-context: "+JSON.stringify(d));
+ if(d.type==="ready"){ready=true;$("env").textContent="Entorno "+envNo+" listo; Pyodide "+d.version+"; origin opaco.";status("Entorno listo.");log("pyodide-ready: "+JSON.stringify(d));controls()}
+ if(d.type==="run-stage")log("run-stage: "+d.stage);
+ if(d.type==="stdout"||d.type==="stderr")log("["+d.type+"] "+d.text);
+ if(d.type==="input-request"){const value=prompt(d.prompt||"input()");send("input-response",{requestId:d.requestId,value:value??""})}
+ if(d.type==="completed"){log("completed: ejecución correcta.");busy=false;status("Ejecución completada.");controls();if(autoStress)finishStressCycle(true)}
+ if(d.type==="run-error"){log("run-error: "+d.message);busy=false;status("Ejecución fallida.");controls();if(autoStress)finishStressCycle(false)}
+ if(d.type==="run-rejected")log("run-rejected: ejecución "+d.requestedExecutionId+" rechazada; activa="+d.activeExecutionId+"; motivo="+d.reason);
+ if(d.type==="init-error"||d.type==="worker-error"||d.type==="worker-create-error")log(d.type+": "+d.message);
+ if(d.type==="iframe-pagehide")log("iframe-pagehide: entorno "+d.environmentId);
+ if(d.type==="worker-terminate-called")log("worker-terminate-called: entorno "+d.environmentId);
+}
+function finishStressCycle(ok){if(!autoStress)return;const old=frame;frame=null;ready=false;busy=false;if(port){port.close();port=null}if(old)old.remove();stressCount++;$("progress").textContent="Ciclos: "+stressCount+" / 10";log("stress-cycle "+stressCount+": "+(ok?"PASS":"FAIL")+"; iframe destruido.");
+ if(stressCount>=10){autoStress=false;log("STRESS-COMPLETE: 10 ciclos terminados. Revisar que cada ciclo haya mostrado ready, stdout y completed.");status("Prueba de estrés terminada.");controls();return}
+ setTimeout(makeFrame,250)
+}
+$("boot").onclick=makeFrame;$("stop").onclick=stop;
+$("basic").onclick=()=>run('print("PHASE3_OK")\nprint(sum(range(10)))');
+$("input").onclick=()=>run('x=input("Escribe una palabra: ")\nprint("recibido:",x)');
+$("long").onclick=()=>run("while True:\n    pass");
+$("isolation").onclick=()=>run('pv1_phase3_secret="NO_HEREDAR"\nprint("Variable creada. Destruye el entorno, crea otro y ejecuta print(pv1_phase3_secret)")');
+$("concurrency").onclick=()=>{if(!ready||busy)return;busy=true;const a=++runNo;send("run",{executionId:a,code:"import time\\ntime.sleep(2)\\nprint('primera')"});send("run",{executionId:++runNo,code:"print('SEGUNDA_NO_DEBE_EJECUTARSE')"});log("concurrency-test: enviadas dos solicitudes consecutivas; se espera run-rejected para la segunda.");controls()};
+$("stress").onclick=()=>{if(frame||autoStress)return;autoStress=true;stressCount=0;$("progress").textContent="Ciclos: 0 / 10";log("STRESS-START: iniciando 10 ciclos secuenciales.");makeFrame();const poll=setInterval(()=>{if(!autoStress){clearInterval(poll);return}if(ready&&!busy&&!window.__phase3CycleStarted){window.__phase3CycleStarted=true;run('print("STRESS_OK_"+'+(stressCount+1)+')')}if(!frame&&autoStress)window.__phase3CycleStarted=false;if(stressCount>0&&ready&&!busy)window.__phase3CycleStarted=false},100)};
+$("clear").onclick=()=>$("log").textContent="";controls();
+</script></body></html>
