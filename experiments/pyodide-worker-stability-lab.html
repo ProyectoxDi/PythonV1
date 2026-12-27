@@ -15,7 +15,7 @@ small{opacity:.8}
 </style>
 </head>
 <body>
-<h1>PythonV1 — fase 2: estabilidad y resistencia</h1>
+<h1>PythonV1 — fase 3: estrés, concurrencia y aislamiento</h1>
 <p class="warning"><strong>Laboratorio experimental e independiente.</strong> No conectar a la aplicación, Firebase, Google Drive ni cuentas reales. No contiene credenciales ni datos de estudiantes. Pyodide 0.314.0 se descarga desde jsDelivr.</p>
 <p>Conserva el aislamiento probado: iframe <code>sandbox="allow-scripts"</code> sin <code>allow-same-origin</code>, Worker de módulos creado desde URL data:, y comunicación mediante MessageChannel.</p>
 <section class="panel">
@@ -24,6 +24,14 @@ small{opacity:.8}
 <button id="stop" disabled>Detener y destruir entorno</button>
 <p id="status" role="status" aria-live="polite">Estado: esperando.</p>
 <p id="environment">Entorno: no creado.</p>
+</section>
+<section class="panel">
+<h2>Fase 3 — estrés y concurrencia</h2>
+<p>Prueba automatizada de 10 ciclos: crea entorno, ejecuta Python básico, destruye el iframe/Worker, observa 1500 ms y continúa. No mide memoria física del navegador.</p>
+<button id="stress-start" disabled>Ejecutar 10 ciclos consecutivos</button>
+<button id="concurrency" disabled>Probar bloqueo de ejecución concurrente</button>
+<p id="stress-summary" role="status" aria-live="polite">Estrés: sin iniciar.</p>
+<p><small>La prueba de concurrencia ejecuta una tarea breve y solicita inmediatamente una segunda ejecución. La segunda debe rechazarse.</small></p>
 </section>
 <section class="panel">
 <h2>Pruebas funcionales</h2>
@@ -64,6 +72,7 @@ const CDN="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
 let frame=null,port=null,ready=false,pendingInput=null,watchdog=null;
 let executionCounter=0,activeExecutionId=0,cycles=0,outputChars=0,outputLimitSeen=false;
 let environmentCounter=0,activeEnvironmentId=0,workerId="",stopVerificationPending=false,stopWatchdog=null;
+let stressTest=null;
 function log(message){$("log").textContent+=String(message)+"\n";$("log").scrollTop=$("log").scrollHeight;}
 function status(message){$("status").textContent="Estado: "+message;}
 function controls(){
@@ -71,6 +80,8 @@ function controls(){
   $("boot").disabled=live;$("stop").disabled=!frame;
   for(const id of ["basic","syntax","output","input","isolation","loop","custom-run"])$(id).disabled=!canRun;
   $("cycle").disabled=!ready||cycles>=3;
+  $("stress-start").disabled=live||Boolean(stressTest);
+  $("concurrency").disabled=!ready||Boolean(stressTest);
 }
 function send(type,data={}){if(port)port.postMessage({type,...data});}
 function cleanup(message){
@@ -215,7 +226,8 @@ function createFrame(){
   document.body.appendChild(frame);controls();
 }
 function run(code){
-  if(!ready||activeExecutionId)return;
+  if(!ready){log("run-rejected: no existe un entorno listo.");return;}
+  if(activeExecutionId){log("run-rejected: ejecución concurrente bloqueada; ya existe executionId="+activeExecutionId);return;}
   activeExecutionId=++executionCounter;send("run",{executionId:activeExecutionId,code});
   status("ejecutando prueba "+activeExecutionId+"…");controls();
 }
@@ -235,6 +247,18 @@ function onMessage(event){
         $("environment").textContent="Entorno: destruido; ventana de observación completada.";
         status("terminación instrumentada; ventana de observación completada.");
         log("termination-observation-complete: 1500 ms sin mensajes posteriores del Worker.");
+        if(stressTest&&stressTest.stage==="stopping"){
+          stressTest.completed++;
+          $("stress-summary").textContent="Estrés: "+stressTest.completed+" / "+stressTest.total+" ciclos completos; sin mensajes tardíos observados.";
+          if(stressTest.completed<stressTest.total){
+            stressTest.stage="booting";
+            setTimeout(createFrame,100);
+          }else{
+            $("stress-summary").textContent="APROBADO: "+stressTest.total+" ciclos consecutivos completados; cada entorno ejecutó Python, fue destruido y pasó 1500 ms sin mensajes tardíos.";
+            log("stress-test-complete: "+stressTest.total+" ciclos completados.");
+            stressTest=null;
+          }
+        }
         controls();
       },1500);
     }
@@ -244,6 +268,10 @@ function onMessage(event){
   switch(d.type){
     case "iframe-context":log("iframe-context: "+JSON.stringify(d));break;
     case "ready":
+      if(stressTest&&stressTest.stage==="booting"){
+        stressTest.stage="running";
+        setTimeout(()=>run('print("STRESS_OK")\\nprint(sum(range(10)))'),50);
+      }
       if(watchdog)clearTimeout(watchdog);watchdog=null;ready=true;
       $("environment").textContent="Entorno "+activeEnvironmentId+": Pyodide "+d.pyodideVersion+" listo; JSPI="+d.jspi+"; Worker="+workerId;
       log("pyodide-ready: "+JSON.stringify(d));controls();status("Pyodide listo.");break;
@@ -258,11 +286,29 @@ function onMessage(event){
       pendingInput=d.requestId;$("input-prompt").textContent=d.prompt||"Respuesta de input()";
       $("input-value").value="";$("input-panel").style.display="block";$("input-value").focus();break;
     case "input-accepted":pendingInput=null;$("input-panel").style.display="none";log("input-accepted: respuesta recibida.");break;
-    case "completed":pendingInput=null;$("input-panel").style.display="none";log("completed: ejecución correcta.");activeExecutionId=0;status("prueba completada.");controls();break;
+    case "completed":
+      if(stressTest&&stressTest.stage==="running"){
+        stressTest.stage="stopping";
+        setTimeout(stopAndVerify,50);
+      }
+      pendingInput=null;$("input-panel").style.display="none";log("completed: ejecución correcta.");activeExecutionId=0;status("prueba completada.");controls();break;
     case "run-error":pendingInput=null;$("input-panel").style.display="none";log("run-error: "+d.message);activeExecutionId=0;status("error de ejecución (esperado en algunas pruebas).");controls();break;
     case "worker-error":case "worker-create-error":log(d.type+": "+d.message);status("fallo del Worker.");controls();break;
   }
 }
+$("stress-start").addEventListener("click",()=>{
+  if(frame||stopVerificationPending||stressTest)return;
+  stressTest={stage:"booting",completed:0,total:10};
+  $("stress-summary").textContent="En curso: 0 / 10 ciclos.";
+  log("stress-test-start: iniciando 10 ciclos aislados.");
+  createFrame();
+});
+$("concurrency").addEventListener("click",()=>{
+  if(!ready||activeExecutionId)return;
+  log("concurrency-test-start: se envía una tarea y se intenta iniciar otra inmediatamente.");
+  run('import time\\ntime.sleep(2)\\nprint("FIRST_EXECUTION_COMPLETED")');
+  run('print("SECOND_EXECUTION_MUST_BE_REJECTED")');
+});
 $("boot").addEventListener("click",createFrame);
 $("stop").addEventListener("click",stopAndVerify);
 $("basic").addEventListener("click",()=>run(['print("PythonV1 OK")','print(sum(range(10)))'].join("\n")));
