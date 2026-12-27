@@ -188,8 +188,22 @@ const MAX_OUTPUT_CHARS = 50000;
 let outputChars = 0;
 let outputLimitNotified = false;
 
+function notifyOutputLimit() {
+  if (outputLimitNotified || isDisposed) return;
+  outputLimitNotified = true;
+  sendMessage("output", {
+    message: "\\n[PythonV1] Se alcanzó el límite de salida de esta ejecución. La ejecución continúa; detén el programa si está imprimiendo repetidamente.",
+    outputType: "stderr"
+  });
+}
+
 function sendBoundedOutput(message, outputType) {
-  if (isDisposed || outputChars >= MAX_OUTPUT_CHARS) return;
+  if (isDisposed) return;
+
+  if (outputChars >= MAX_OUTPUT_CHARS) {
+    notifyOutputLimit();
+    return;
+  }
 
   const text = String(message ?? "");
   const remaining = MAX_OUTPUT_CHARS - outputChars;
@@ -203,12 +217,9 @@ function sendBoundedOutput(message, outputType) {
     });
   }
 
-  if (text.length > remaining && !outputLimitNotified) {
-    outputLimitNotified = true;
-    sendMessage("output", {
-      message: "\\n[PythonV1] Se alcanzó el límite de salida de esta ejecución. La ejecución continúa; detén el programa si está imprimiendo repetidamente.",
-      outputType: "stderr"
-    });
+  /* Notificar al truncar o al alcanzar exactamente el límite. */
+  if (text.length > remaining || outputChars >= MAX_OUTPUT_CHARS) {
+    notifyOutputLimit();
   }
 }
 
