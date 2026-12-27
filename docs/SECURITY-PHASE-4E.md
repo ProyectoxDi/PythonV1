@@ -78,3 +78,18 @@ Con el listener instalado, probar navegación, editor, ejecución Python y sincr
 
 ## Política de cambios
 No aplicar una CSP de enforcement hasta conocer los orígenes legítimos y las necesidades reales de scripts, estilos, workers, frames, WASM y conexiones. `Content-Security-Policy-Report-Only` se entrega mediante cabecera HTTP, no mediante `meta`. La política de informe no debe confundirse con protección activa.
+
+
+## Evidencia de hosting aportada por el usuario
+
+Ambos sitios respondieron HTTP 200. En Cloudflare Pages se observaron `X-Content-Type-Options: nosniff` y `Referrer-Policy: strict-origin-when-cross-origin`; no se observaron CSP, CSP Report-Only ni HSTS. En GitHub Pages se observó HSTS (`max-age=31556952`); no se observaron CSP, CSP Report-Only, `X-Content-Type-Options` ni `Referrer-Policy`. La captura de recursos observó el dominio propio y `www.gstatic.com`; no es exhaustiva. Estas conclusiones se limitan a las respuestas y momento de captura compartidos.
+
+## Candidato Cloudflare Pages (solo Report-Only)
+
+Se añadió `/_headers` en esta rama de seguridad, no en `main` ni en la rama funcional. La política CSP está en modo `Content-Security-Policy-Report-Only`: no bloquea recursos; permite observar posibles incompatibilidades en la consola. Incluye orígenes identificados estáticamente para Firebase, Google APIs y Pyodide, además de `blob:` y `wasm-unsafe-eval` requeridos por el diseño runtime. Se omite deliberadamente `unsafe-inline` para que la prueba revele scripts/estilos inline que requieran tratamiento; el bootstrap inline de `srcdoc` y los estilos dinámicos de Blockly pueden generar avisos esperados. No se configura endpoint de reportes; la evidencia inicial se recogerá desde DevTools.
+
+El archivo también propone `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` y `Referrer-Policy: strict-origin-when-cross-origin`. Antes de adoptar X-Frame-Options DENY hay que confirmar que la aplicación no necesita ser embebida legítimamente. No se añade HSTS en este candidato hasta validar la política del dominio y subdominios.
+
+**No desplegar este candidato en producción todavía.** Primero hay que probarlo en un Preview de Cloudflare Pages asociado a esta rama, si está habilitado, y revisar la consola durante carga inicial, autenticación Google, editor Blockly, ejecución Pyodide, input() y sincronización Drive con una cuenta de prueba. Si no hay Preview aislado, mantener el archivo como propuesta y no cambiar producción.
+
+GitHub Pages no permite establecer estas cabeceras HTTP mediante un archivo `_headers`. No se añadirá una CSP mediante `meta` como sustituto: tiene limitaciones y no ofrece CSP Report-Only ni directivas como `frame-ancestors`. La configuración HSTS observada en GitHub Pages se conserva como evidencia del hosting, sin asumir control sobre ella.
