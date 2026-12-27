@@ -169,7 +169,6 @@ function run(){
       terminationSeen=true;
       terminationTimer=setTimeout(()=>{
         if(!finished){
-          port?.postMessage({type:"unused"});
           log("termination-observation-complete: "+JSON.stringify({observationMs:1500}));
           log("late-message-count: "+lateMessages);
           cleanup(lateMessages===0?"Sin mensajes tardíos durante 1500 ms.":"Se detectaron mensajes posteriores a la terminación.");
@@ -177,8 +176,6 @@ function run(){
       },1500);
     }
     log(data.type+": "+JSON.stringify(data));
-    if(data.type==="termination-observation-complete"){
-    }
     if(data.type==="worker-create-error"||data.type==="worker-fatal")cleanup("Prueba interrumpida.");
   };
   frame.onload=()=>frame.contentWindow.postMessage({type:"start"},"*",[port.port2]);
