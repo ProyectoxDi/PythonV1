@@ -16,7 +16,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#111827;color:#e5e7eb
 "use strict";
 const $=id=>document.getElementById(id),CDN="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
 let frame=null,port=null,ready=false,busy=false,stopPending=false,envNo=0,workerName="",runNo=0;
-let autoStress=false,stressCount=0,stressWait=null,expectedEnv=0;
+let autoStress=false,stressCount=0,stressWait=null,expectedEnv=0,cycleRunStarted=false;
 function log(s){$("log").textContent+=String(s)+"\n";$("log").scrollTop=$("log").scrollHeight}
 function status(s){$("status").textContent=s}
 function controls(){const live=!!frame||stopPending;$("boot").disabled=live;$("stop").disabled=!frame;
@@ -62,7 +62,7 @@ function onMessage(ev){const d=ev.data||{};if(d.environmentId!==undefined&&d.env
  if(d.type==="iframe-pagehide")log("iframe-pagehide: entorno "+d.environmentId);
  if(d.type==="worker-terminate-called")log("worker-terminate-called: entorno "+d.environmentId);
 }
-function finishStressCycle(ok){if(!autoStress)return;const old=frame;frame=null;ready=false;busy=false;if(port){port.close();port=null}if(old)old.remove();stressCount++;$("progress").textContent="Ciclos: "+stressCount+" / 10";log("stress-cycle "+stressCount+": "+(ok?"PASS":"FAIL")+"; iframe destruido.");
+function finishStressCycle(ok){if(!autoStress)return;cycleRunStarted=false;const old=frame;frame=null;ready=false;busy=false;if(port){port.close();port=null}if(old)old.remove();stressCount++;$("progress").textContent="Ciclos: "+stressCount+" / 10";log("stress-cycle "+stressCount+": "+(ok?"PASS":"FAIL")+"; iframe destruido.");
  if(stressCount>=10){autoStress=false;log("STRESS-COMPLETE: 10 ciclos terminados. Revisar que cada ciclo haya mostrado ready, stdout y completed.");status("Prueba de estrés terminada.");controls();return}
  setTimeout(makeFrame,250)
 }
@@ -72,6 +72,6 @@ $("input").onclick=()=>run('x=input("Escribe una palabra: ")\nprint("recibido:",
 $("long").onclick=()=>run("while True:\n    pass");
 $("isolation").onclick=()=>run('pv1_phase3_secret="NO_HEREDAR"\nprint("Variable creada. Destruye el entorno, crea otro y ejecuta print(pv1_phase3_secret)")');
 $("concurrency").onclick=()=>{if(!ready||busy)return;busy=true;const a=++runNo;send("run",{executionId:a,code:"import time\\ntime.sleep(2)\\nprint('primera')"});send("run",{executionId:++runNo,code:"print('SEGUNDA_NO_DEBE_EJECUTARSE')"});log("concurrency-test: enviadas dos solicitudes consecutivas; se espera run-rejected para la segunda.");controls()};
-$("stress").onclick=()=>{if(frame||autoStress)return;autoStress=true;stressCount=0;$("progress").textContent="Ciclos: 0 / 10";log("STRESS-START: iniciando 10 ciclos secuenciales.");makeFrame();const poll=setInterval(()=>{if(!autoStress){clearInterval(poll);return}if(ready&&!busy&&!window.__phase3CycleStarted){window.__phase3CycleStarted=true;run('print("STRESS_OK_"+'+(stressCount+1)+')')}if(!frame&&autoStress)window.__phase3CycleStarted=false;if(stressCount>0&&ready&&!busy)window.__phase3CycleStarted=false},100)};
+$("stress").onclick=()=>{if(frame||autoStress)return;autoStress=true;stressCount=0;$("progress").textContent="Ciclos: 0 / 10";log("STRESS-START: iniciando 10 ciclos secuenciales.");makeFrame();const poll=setInterval(()=>{if(!autoStress){clearInterval(poll);return}if(ready&&!busy&&!cycleRunStarted){cycleRunStarted=true;run('print("STRESS_OK_"+'+(stressCount+1)+')')}},100)};
 $("clear").onclick=()=>$("log").textContent="";controls();
 </script></body></html>
