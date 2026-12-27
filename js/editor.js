@@ -2361,10 +2361,23 @@ window.ACADEMIA.EDITOR = {
 
     const line = document.createElement("div");
 
-    line.className =
-      "editor-console-line editor-console-" +
-      (type || "stdout");
+    // El tipo solo puede seleccionar una clase visual conocida.
+    // Nunca concatenar directamente valores recibidos por el runtime.
+    const allowedConsoleTypes = new Set([
+      "stdout",
+      "stderr",
+      "error",
+      "system",
+      "success",
+      "warning",
+      "prompt",
+      "input"
+    ]);
+    const safeType = allowedConsoleTypes.has(type) ? type : "stdout";
 
+    line.className = "editor-console-line editor-console-" + safeType;
+
+    // La salida de Python y los errores se muestran como texto, nunca como HTML.
     line.textContent = String(message ?? "");
 
     output.appendChild(line);
