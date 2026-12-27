@@ -125,14 +125,17 @@ function run(){
   addEventListener("message",event=>{
     if(!event.ports||!event.ports[0])return;
     channel=event.ports[0];
-    channel.onmessage=command=>{
-      if(command.data?.type==="terminate-worker"){
-        if(worker){worker.terminate();worker=null;}
+    channel.addEventListener("message",command=>{
+      if(command.data?.type!=="terminate-worker")return;
+      report("termination-command-received",{workerExists:!!worker});
+      try{
+        if(!worker)throw new Error("La referencia al Worker ya no existe.");
+        worker.terminate();worker=null;
         if(workerURL){URL.revokeObjectURL(workerURL);workerURL=null;}
         report("worker-terminated",{method:"Worker.terminate()",dbName});
-      }
-    };
-    channel.start?.();
+      }catch(error){report("termination-error",{name:error.name,message:error.message});}
+    });
+    channel.start();
     const parentRead=safeCheck(()=>window.parent.document.getElementById("synthetic-canary"));
     const storage=safeCheck(()=>typeof localStorage);
     report("iframe-context",{origin:location.origin,secure:isSecureContext,parentDocumentReadable:parentRead.ok,parentDocumentError:parentRead.error||null,localStorageAccessible:storage.ok,localStorageError:storage.error||null});
@@ -164,6 +167,7 @@ function run(){
     if(terminationSeen&&data.type!=="termination-observation-complete")lateMessages++;
     if(data.type==="termination-ready"&&!terminationSeen){
       port.port1.postMessage({type:"terminate-worker"});
+      log("termination-command-sent: "+JSON.stringify({target:"opaque-iframe"}));
     }
     if(data.type==="worker-terminated"&&!terminationSeen){
       terminationSeen=true;
@@ -176,6 +180,7 @@ function run(){
       },1500);
     }
     log(data.type+": "+JSON.stringify(data));
+    if(data.type==="termination-error")cleanup("El iframe recibió la orden, pero no pudo terminar el Worker.");
     if(data.type==="worker-create-error"||data.type==="worker-fatal")cleanup("Prueba interrumpida.");
   };
   frame.onload=()=>frame.contentWindow.postMessage({type:"start"},"*",[port.port2]);
