@@ -75,10 +75,12 @@ function run(){
     const probeURL=new URL("../index.html",document.baseURI).href;
     const source="("+workerMain.toString()+")("+JSON.stringify(probeURL)+")";
     try{
-      const workerURL="data:text/javascript;charset=utf-8,"+encodeURIComponent(source);
-      worker=new Worker(workerURL,{type:"module",name:"pythonv1-isolation-audit"});
+      const blob=new Blob([source],{type:"text/javascript"});
+      const workerURL=URL.createObjectURL(blob);
+      worker=new Worker(workerURL,{name:"pythonv1-isolation-audit"});
+      worker.addEventListener("message",()=>URL.revokeObjectURL(workerURL),{once:true});
       worker.onmessage=e=>report(e.data.type,e.data);
-      worker.onerror=e=>report("worker-error",{message:e.message||"Worker error"});
+      worker.onerror=e=>report("worker-error",{message:e.message||"Worker error",filename:e.filename||null,lineno:e.lineno||null,colno:e.colno||null,errorName:e.error?.name||null,errorMessage:e.error?.message||null});
       report("worker-created",{urlOrigin:new URL(probeURL).origin});
     }catch(error){report("worker-create-error",{name:error.name,message:error.message});}
   });
