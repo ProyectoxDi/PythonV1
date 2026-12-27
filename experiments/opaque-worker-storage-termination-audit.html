@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PythonV1 — Fase 4C: almacenamiento y terminación del Worker</title>
+<style>
+:root{color-scheme:light dark}body{font:16px system-ui,sans-serif;max-width:950px;margin:2rem auto;padding:0 1rem;line-height:1.5}
+.panel{border:1px solid #888;border-radius:10px;padding:1rem;margin:1rem 0}
+button{padding:.7rem 1rem;margin-right:.5rem}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#111827;color:#e5e7eb;padding:1rem;border-radius:8px;min-height:12rem;max-height:34rem;overflow:auto}
+.warning{border-left:4px solid #d97706;padding:.75rem;background:#d9770618}
+</style>
+</head>
+<body>
+<h1>PythonV1 — Fase 4C: almacenamiento y terminación del Worker</h1>
+<p class="warning"><strong>Laboratorio independiente y no destructivo.</strong> No carga Pyodide ni código de estudiantes. No accede a cookies, tokens, Firebase, Google Drive ni almacenamiento de la página principal. Las solicitudes son GET sin credenciales ni referrer y solo consultan recursos públicos. IndexedDB usa una base temporal con datos ficticios y la elimina al terminar.</p>
+<p>Se conserva <code>iframe sandbox="allow-scripts"</code> sin <code>allow-same-origin</code>. El Worker se crea dentro del iframe opaco. No se cambian permisos ni configuración de producción.</p>
+<section class="panel">
+<button id="run">Ejecutar Fase 4C</button>
+<button id="clear">Limpiar registro</button>
+<p id="status" role="status">Estado: esperando.</p>
+</section>
+<section class="panel">
+<h2>Pruebas incluidas</h2>
+<ul>
+<li><strong>Red:</strong> GET same-origin al index público; GET cross-origin con CORS; y GET cross-origin con <code>mode:"no-cors"</code> para distinguir lectura de respuesta de envío/recepción opaca.</li>
+<li><strong>IndexedDB:</strong> abrir una base temporal en el Worker, crear un almacén, escribir y leer un marcador ficticio, y eliminar la base.</li>
+<li><strong>Terminación:</strong> tras completar las pruebas, el Worker entra en un ciclo de CPU acotado; el iframe lo termina y se observa durante 1500 ms si llegan mensajes tardíos.</li>
+<li><strong>Políticas:</strong> se registran eventos CSP observables, si el navegador los expone en estos contextos.</li>
+</ul>
+<p><strong>Límites:</strong> un fetch CORS fallido no demuestra que no hubo solicitud de red. Un fetch no-CORS que resuelve con respuesta <code>opaque</code> indica que JavaScript no puede leerla; no identifica por sí solo el servidor ni sustituye controles de salida de red. La prueba de IndexedDB solo caracteriza este origen opaco temporal, no el acceso al almacenamiento del host.</p>
+</section>
+<section class="panel">
+<h2>Registro</h2>
+<pre id="log" aria-live="polite">Auditoría sin ejecutar.</pre>
+</section>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+let frame=null,port=null,finished=false,timer=null,terminationTimer=null,lateMessages=0,terminationSeen=false;
+function log(value){$("log").textContent+=String(value)+"\n";$("log").scrollTop=$("log").scrollHeight;}
+function cleanup(reason){
+  if(finished)return;
+  finished=true;
+  if(timer){clearTimeout(timer);timer=null;}
+  if(terminationTimer){clearTimeout(terminationTimer);terminationTimer=null;}
+  if(port){port.close();port=null;}
+  if(frame){frame.remove();frame=null;}
+  $("status").textContent="Estado: finalizado; iframe y Worker destruidos. "+reason;
+}
+function run(){
+  if(frame)return;
+  $("log").textContent="";
+  finished=false;lateMessages=0;terminationSeen=false;
+  $("status").textContent="Estado: ejecutando pruebas de red, IndexedDB y terminación…";
+  const sameOriginProbe=new URL("../index.html",location.href).href;
+  const dbName="pythonv1-opaque-audit-"+Date.now();
+  frame=document.createElement("iframe");
+  frame.setAttribute("sandbox","allow-scripts");
+  frame.title="Auditoría Fase 4C en iframe opaco";
+  frame.style.cssText="width:1px;height:1px;position:absolute;left:-10000px;border:0";
+  frame.srcdoc=`<!doctype html><meta charset="utf-8"><script>
+  "use strict";
+  let channel=null,worker=null,workerURL=null,workerDone=false;
+  function report(type,data={}){if(channel)channel.postMessage({type,...data});}
+  function safeCheck(fn){try{return {ok:true,value:fn()};}catch(e){return {ok:false,error:e.name+": "+e.message};}}
+  function workerMain(sameOriginProbe,dbName){
+    const send=(type,data={})=>postMessage({type,...data});
+    addEventListener("securitypolicyviolation",event=>send("worker-csp-violation",{directive:event.effectiveDirective||null,blockedURI:event.blockedURI||null}));
+    async function testFetch(label,url,mode){
+      try{
+        const response=await fetch(url,{method:"GET",mode,credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",redirect:"error"});
+        send(label,{resolved:true,mode,responseType:response.type,status:response.status,ok:response.ok});
+      }catch(error){send(label,{resolved:false,mode,error:error.name+": "+error.message});}
+    }
+    function testIndexedDB(){
+      return new Promise(resolve=>{
+        if(typeof indexedDB==="undefined"){send("indexeddb-result",{available:false,success:false,reason:"API no disponible"});resolve();return;}
+        let request;
+        try{request=indexedDB.open(dbName,1);}catch(error){send("indexeddb-result",{available:true,success:false,stage:"open",error:error.name+": "+error.message});resolve();return;}
+        let failed=false;
+        const fail=(stage,error)=>{if(failed)return;failed=true;send("indexeddb-result",{available:true,success:false,stage,error:error?.name?error.name+": "+error.message:String(error||"error")});resolve();};
+        request.onupgradeneeded=()=>{try{request.result.createObjectStore("probe");}catch(error){fail("upgrade",error);}};
+        request.onerror=()=>fail("open",request.error);
+        request.onblocked=()=>send("indexeddb-blocked",{dbName});
+        request.onsuccess=()=>{
+          if(failed){try{request.result.close();}catch(_){}return;}
+          const db=request.result;
+          let tx;
+          try{
+            tx=db.transaction("probe","readwrite");
+            tx.objectStore("probe").put("SYNTHETIC-OPAQUE-WORKER-CANARY","key");
+          }catch(error){db.close();fail("write",error);return;}
+          tx.onabort=()=>{db.close();fail("write-transaction",tx.error);};
+          tx.onerror=()=>{db.close();fail("write-transaction",tx.error);};
+          tx.oncomplete=()=>{
+            let readTx,readRequest;
+            try{readTx=db.transaction("probe","readonly");readRequest=readTx.objectStore("probe").get("key");}
+            catch(error){db.close();fail("read",error);return;}
+            readRequest.onerror=()=>{db.close();fail("read",readRequest.error);};
+            readRequest.onsuccess=()=>{
+              const matched=readRequest.result==="SYNTHETIC-OPAQUE-WORKER-CANARY";
+              db.close();
+              let deletion;
+              try{deletion=indexedDB.deleteDatabase(dbName);}
+              catch(error){send("indexeddb-result",{available:true,success:false,stage:"delete",readMatched:matched,error:error.name+": "+error.message});resolve();return;}
+              deletion.onerror=()=>{send("indexeddb-result",{available:true,success:false,stage:"delete",readMatched:matched,error:deletion.error?.name||"delete error"});resolve();};
+              deletion.onsuccess=()=>{send("indexeddb-result",{available:true,success:matched,writeReadMatched:matched,temporaryDatabaseDeleted:true});resolve();};
+              deletion.onblocked=()=>send("indexeddb-delete-blocked",{dbName});
+            };
+          };
+        };
+      });
+    }
+    (async()=>{
+      send("worker-context",{origin:self.origin,locationOrigin:location.origin,secure:isSecureContext,hasDocument:typeof document!=="undefined",hasFetch:typeof fetch==="function",hasIndexedDB:typeof indexedDB!=="undefined",hasCaches:typeof caches!=="undefined"});
+      await testFetch("same-origin-fetch",sameOriginProbe,"cors");
+      await testFetch("cross-origin-cors-fetch","https://example.com/","cors");
+      await testFetch("cross-origin-no-cors-fetch","https://example.com/","no-cors");
+      await testIndexedDB();
+      send("termination-ready",{message:"Pruebas completadas; Worker listo para terminación externa."});
+      const until=performance.now()+5000;
+      while(performance.now()<until){}
+      send("worker-survived-termination-window",{unexpected:true});
+    })().catch(error=>send("worker-fatal",{name:error.name,message:error.message}));
+  }
+  addEventListener("message",event=>{
+    if(!event.ports||!event.ports[0])return;
+    channel=event.ports[0];
+    const parentRead=safeCheck(()=>window.parent.document.getElementById("synthetic-canary"));
+    const storage=safeCheck(()=>typeof localStorage);
+    report("iframe-context",{origin:location.origin,secure:isSecureContext,parentDocumentReadable:parentRead.ok,parentDocumentError:parentRead.error||null,localStorageAccessible:storage.ok,localStorageError:storage.error||null});
+    addEventListener("securitypolicyviolation",e=>report("iframe-csp-violation",{directive:e.effectiveDirective||null,blockedURI:e.blockedURI||null}));
+    try{
+      const source="("+workerMain.toString()+")("+JSON.stringify(${JSON.stringify(sameOriginProbe)})+","+JSON.stringify(${JSON.stringify(dbName)})+")";
+      const blob=new Blob([source],{type:"text/javascript"});
+      workerURL=URL.createObjectURL(blob);
+      worker=new Worker(workerURL,{name:"pythonv1-phase4c-audit"});
+      worker.onmessage=e=>{
+        const data=e.data||{};
+        if(data.type==="termination-ready"&&!workerDone){
+          workerDone=true;
+          worker.terminate();worker=null;
+          if(workerURL){URL.revokeObjectURL(workerURL);workerURL=null;}
+          report("worker-terminated",{method:"Worker.terminate()",dbName});
+          setTimeout(()=>report("termination-observation-complete",{observationMs:1500}),1500);
+        }
+        report(data.type,data);
+      };
+      worker.onerror=e=>report("worker-error",{message:e.message||"Worker error"});
+      report("worker-created",{workerType:"classic-blob"});
+    }catch(error){report("worker-create-error",{name:error.name,message:error.message});}
+  });
+  addEventListener("pagehide",()=>{
+    if(worker){worker.terminate();worker=null;}
+    if(workerURL){URL.revokeObjectURL(workerURL);workerURL=null;}
+  });
+  <\/script>`;
+  port=new MessageChannel();
+  port.port1.onmessage=event=>{
+    const data=event.data||{};
+    if(terminationSeen&&data.type!=="termination-observation-complete")lateMessages++;
+    log(data.type+": "+JSON.stringify(data));
+    if(data.type==="termination-observation-complete"){
+      terminationSeen=true;
+      log("late-message-count: "+lateMessages);
+      cleanup(lateMessages===0?"Sin mensajes tardíos durante 1500 ms.":"Se detectaron mensajes posteriores a la terminación.");
+    }
+    if(data.type==="worker-create-error"||data.type==="worker-fatal")cleanup("Prueba interrumpida.");
+  };
+  frame.onload=()=>frame.contentWindow.postMessage({type:"start"},"*",[port.port2]);
+  document.body.appendChild(frame);
+  timer=setTimeout(()=>{if(!finished){log("timeout: no se completó la auditoría en 20 segundos.");cleanup("Tiempo máximo alcanzado.");}},20000);
+}
+$("run").addEventListener("click",run);
+$("clear").addEventListener("click",()=>{$("log").textContent="";});
+</script>
+<div id="synthetic-canary" hidden>HOST-DOM-CANARY-NOT-A-SECRET</div>
+</body>
+</html>
