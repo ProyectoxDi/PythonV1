@@ -274,7 +274,7 @@ function onMessage(event){
     case "ready":
       if(stressTest&&stressTest.stage==="booting"){
         stressTest.stage="running";
-        setTimeout(()=>run('print("STRESS_OK")\\nprint(sum(range(10)))'),50);
+        setTimeout(()=>run('print("STRESS_OK")\nprint(sum(range(10)))'),50);
       }
       if(watchdog)clearTimeout(watchdog);watchdog=null;ready=true;
       $("environment").textContent="Entorno "+activeEnvironmentId+": Pyodide "+d.pyodideVersion+" listo; JSPI="+d.jspi+"; Worker="+workerId;
@@ -315,7 +315,7 @@ $("stress-start").addEventListener("click",()=>{
 $("concurrency").addEventListener("click",()=>{
   if(!ready||activeExecutionId)return;
   log("concurrency-test-start: se envía una tarea y se intenta iniciar otra inmediatamente.");
-  run('import time\\ntime.sleep(2)\\nprint("FIRST_EXECUTION_COMPLETED")');
+  run('import time\ntime.sleep(2)\nprint("FIRST_EXECUTION_COMPLETED")');
   run('print("SECOND_EXECUTION_MUST_BE_REJECTED")');
 });
 $("boot").addEventListener("click",createFrame);
