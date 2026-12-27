@@ -63,8 +63,6 @@
       const textBlock = workspace.newBlock("text");
       textBlock.setFieldValue("BLOCKLY_RUNTIME_OK", "TEXT");
       printBlock.getInput("TEXT").connection.connect(textBlock.outputConnection);
-      printBlock.initSvg();
-      textBlock.initSvg();
       const code = window.python.pythonGenerator.workspaceToCode(workspace);
       if (!code.includes("BLOCKLY_RUNTIME_OK")) {
         throw new Error("Blockly no generó el código Python esperado.");
