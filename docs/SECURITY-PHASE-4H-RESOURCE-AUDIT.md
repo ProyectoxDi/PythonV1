@@ -1,0 +1,45 @@
+# Fase 4H — Auditoría de CPU, memoria y abuso de recursos
+
+**Rama:** `security/phase-4g-4h-audit`  
+**Base:** `42484bc8fe9b9362a33fdbf516e105fff0e26bbb` (`feature/google-auth-progress`)  
+**Alcance:** revisión estática de `js/python-runtime.js` y del flujo de ejecución del editor.
+
+## Controles existentes observados
+
+- Código fuente limitado a 65.536 caracteres (64 KiB).
+- Salida limitada a 50.000 caracteres por ejecución.
+- La aplicación rechaza ejecuciones concurrentes.
+- Inicialización con timeout de 120 segundos.
+- La confirmación de respuesta de `input()` tiene timeout de 15 segundos.
+- El runtime vive en un iframe con `sandbox="allow-scripts"`, sin `allow-same-origin`.
+- `stop()` finaliza la ejecución mediante `activeRun.finish()`; el cierre elimina el iframe y cierra el MessagePort. Este mecanismo ofrece una vía de terminación externa al código Python.
+
+## Hallazgo principal
+
+**El límite de salida no es un límite de tiempo de CPU.** Cuando se alcanzan 50.000 caracteres, el código deja de enviar salida adicional, pero la ejecución continúa. Un bucle infinito sin salida puede seguir ejecutándose indefinidamente hasta que el usuario detenga el programa o el entorno sea terminado por otra vía.
+
+No se encontró un watchdog de duración máxima para la ejecución Python. El timeout de 120 segundos corresponde a la inicialización, no al tiempo de ejecución.
+
+Tampoco se observa un límite explícito de memoria del intérprete/iframe. El navegador puede imponer límites propios, pero no deben considerarse un control de seguridad garantizado por la aplicación.
+
+## Riesgo
+
+- **Alto para disponibilidad local:** programa infinito o intensivo puede consumir CPU y degradar la experiencia del estudiante hasta que se active la terminación.
+- **Medio/alto para memoria:** asignaciones crecientes pueden agotar recursos del navegador; no hay cuota de memoria configurable en este diseño.
+- **Mitigación existente, no garantía:** el botón Detener termina el iframe, pero aún debe probarse con bucles CPU-bound, grandes asignaciones y escenarios de respuesta lenta.
+
+## Próximas pruebas controladas
+
+1. Bucle infinito sin salida: comprobar que la interfaz principal permanece utilizable y que Detener elimina el iframe.
+2. Bucle infinito con salida: comprobar que el límite de salida no oculta la necesidad de detener.
+3. Carga intensiva de memoria, con incrementos acotados y entorno de prueba desechable.
+4. Verificar que tras detener/recrear el runtime no quedan mensajes tardíos ni bloqueos de concurrencia.
+5. Medir tiempos de respuesta del botón Detener en navegadores compatibles.
+
+## Recomendación técnica
+
+Añadir, tras pruebas, un watchdog de duración de ejecución controlado desde la página principal (fuera del iframe), que invoque el mismo mecanismo de terminación del iframe al superar un umbral razonable. Definir límites conservadores y comunicarlos al estudiante. No afirmar que existe una cuota real de memoria si el navegador no la ofrece.
+
+## Estado
+
+**No aprobada todavía.** La revisión estática identifica mitigaciones útiles y un camino de terminación, pero no demuestra resistencia ante DoS ni límites efectivos de CPU/memoria. No se cambió el runtime.
