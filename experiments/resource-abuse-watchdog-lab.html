@@ -23,6 +23,8 @@ iframe{position:absolute;width:1px;height:1px;left:-10000px;top:0;border:0}
 <button id="cpu">1. Bucle infinito sin salida (watchdog 5 s)</button>
 <button id="output">2. Salida continua (límite + watchdog 5 s)</button>
 <button id="memory">3. Asignación acotada (32 MiB)</button>
+<button id="manual">4. Bucle infinito + detención manual</button>
+<button id="memory-progress">5. Memoria progresiva (4 × 16 MiB)</button>
 <button id="stop" disabled>Detener ahora</button>
 <button id="clear">Limpiar registro</button>
 </p>
@@ -34,7 +36,7 @@ const CDN="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
 const OUTPUT_LIMIT=10000;
 const log=document.getElementById("log");
 const statusNode=document.getElementById("status");
-const buttons=["cpu","output","memory"].map(id=>document.getElementById(id));
+const buttons=["cpu","output","memory","manual","memory-progress"].map(id=>document.getElementById(id));
 const stopButton=document.getElementById("stop");
 let active=null,sequence=0;
 function write(message){log.textContent=(log.textContent+String(message)+"\n").slice(-30000);}
@@ -105,10 +107,17 @@ function startTest(kind){
       clearTimeout(run.initTimer);
       statusNode.textContent="Estado: Python listo; iniciando prueba.";
       write("Pyodide listo. Prueba: "+kind);
-      const code=kind==="cpu"?"while True:\n    pass"
+      const code=(kind==="cpu"||kind==="manual")?"while True:\n    pass"
         :kind==="output"?"while True:\n    print('salida de prueba')"
+        :kind==="memory-progress"?"blocks = []\nfor i in range(4):\n    block = bytearray(16 * 1024 * 1024)\n    block[0] = i + 1\n    block[-1] = i + 1\n    blocks.append(block)\n    print('Bloque', i + 1, 'de 4 asignado: 16 MiB')\nprint('MEMORY_PROGRESS_OK: 64 MiB asignados en cuatro bloques.')\ndel blocks\nprint('MEMORY_RELEASE_REQUESTED: referencias liberadas por Python.')"
         :"buffer = bytearray(32 * 1024 * 1024)\nbuffer[0] = 1\nprint('Asignados 32 MiB; prueba completada.')\ndel buffer";
-      run.watchdog=setTimeout(()=>dispose("WATCHDOG_OK: iframe eliminado por la página principal tras superar el plazo de 5 segundos."),5000);
+      if(kind==="manual"){
+        statusNode.textContent="Estado: bucle activo sin watchdog; pulsa «Detener ahora» para probar la terminación manual.";
+        write("MANUAL_STOP_REQUIRED: el programa no devolverá el control por sí solo.");
+      }else{
+        const limit=kind==="memory-progress"?15000:5000;
+        run.watchdog=setTimeout(()=>dispose("WATCHDOG_OK: iframe eliminado por la página principal tras superar "+(limit/1000)+" segundos."),limit);
+      }
       try{run.port.postMessage({type:"run",code});}
       catch(error){dispose("Error al enviar la prueba: "+String(error));}
     }else if(data.type==="output"){
