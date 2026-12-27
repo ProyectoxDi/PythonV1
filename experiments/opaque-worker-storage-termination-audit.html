@@ -132,7 +132,7 @@ function run(){
         if(!worker)throw new Error("La referencia al Worker ya no existe.");
         worker.terminate();worker=null;
         if(workerURL){URL.revokeObjectURL(workerURL);workerURL=null;}
-        report("worker-terminated",{method:"Worker.terminate()",dbName});
+        report("worker-terminated",{method:"Worker.terminate()",workerReferenceCleared:worker===null,blobURLRevoked:workerURL===null});
       }catch(error){report("termination-error",{name:error.name,message:error.message});}
     });
     channel.start();
