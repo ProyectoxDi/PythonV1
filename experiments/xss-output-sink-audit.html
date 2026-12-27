@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PythonV1 · Auditoría XSS 4D</title>
+<style>
+:root{color-scheme:light dark;font-family:system-ui,sans-serif}body{max-width:900px;margin:2rem auto;padding:0 1rem;line-height:1.5}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:1rem;border:1px solid #8886;border-radius:8px}
+.pass{color:#16834a}.fail{color:#c33}.note{padding:1rem;border-left:4px solid #b88;background:#8881}
+#sink{min-height:3rem;padding:1rem;border:1px solid #8886;border-radius:8px}
+</style>
+</head>
+<body>
+<h1>Auditoría XSS · Fase 4D</h1>
+<p>Prueba controlada de los dos patrones de salida utilizados por la aplicación: escape HTML para plantillas y <code>textContent</code> para la consola.</p>
+<div class="note"><strong>Alcance:</strong> este laboratorio comprueba el comportamiento del navegador y los patrones de inserción. No sustituye una prueba end-to-end del sitio ni certifica la ausencia de XSS en todas las rutas.</div>
+<h2>Consola simulada</h2>
+<div id="sink"></div>
+<h2>Resultados</h2>
+<pre id="results" aria-live="polite">Ejecutando…</pre>
+<script>
+"use strict";
+(function(){
+  const results=[];
+  const payloads=[
+    '<img src=x onerror="window.__xssProbe=1">',
+    '<svg onload="window.__xssProbe=1"></svg>',
+    '</div><script>window.__xssProbe=1<\/script>',
+    '" onmouseover="window.__xssProbe=1'
+  ];
+  function escapeHTML(value){
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    })[character]);
+  }
+  function appendConsoleMessage(message,type){
+    const line=document.createElement("div");
+    const allowed=new Set(["stdout","stderr","error","system","success","warning","prompt","input"]);
+    const safeType=allowed.has(type) ? type : "stdout";
+    line.className="editor-console-line editor-console-"+safeType;
+    line.textContent=String(message ?? "");
+    document.getElementById("sink").appendChild(line);
+    return line;
+  }
+  function assert(name,condition,detail){
+    results.push((condition?"PASS ":"FAIL ")+name+(detail?" — "+detail:""));
+  }
+  window.__xssProbe=0;
+  for(const payload of payloads){
+    const line=appendConsoleMessage(payload,'stdout');
+    assert("Consola muestra el payload literalmente",line.textContent===payload);
+    assert("No crea nodos HTML desde el payload",line.children.length===0);
+  }
+  const escaped=escapeHTML(payloads[0]);
+  const template=document.createElement("div");
+  template.innerHTML="<p>"+escaped+"</p>";
+  assert("Escape HTML neutraliza etiquetas",template.querySelector("img,svg,script")===null);
+  assert("Escape HTML conserva el texto",template.textContent===payloads[0]);
+  const unknown=appendConsoleMessage("tipo desconocido","<img onerror=x>");
+  assert("Tipo de salida desconocido usa clase segura",unknown.className==="editor-console-line editor-console-stdout");
+  assert("No se ejecutó ningún payload",window.__xssProbe===0);
+  const passed=results.filter(x=>x.startsWith("PASS ")).length;
+  const failed=results.length-passed;
+  document.getElementById("results").textContent=
+    results.join("\n")+"\n\nResumen: "+passed+"/"+results.length+" correctas; "+failed+" fallidas.";
+  document.title=(failed?"FALLO":"OK")+" · Auditoría XSS 4D";
+})();
+</script>
+</body>
+</html>
