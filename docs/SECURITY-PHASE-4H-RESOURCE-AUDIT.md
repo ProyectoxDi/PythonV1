@@ -40,9 +40,24 @@ Tampoco se observa un límite explícito de memoria del intérprete/iframe. El n
 
 Añadir, tras pruebas, un watchdog de duración de ejecución controlado desde la página principal (fuera del iframe), que invoque el mismo mecanismo de terminación del iframe al superar un umbral razonable. Definir límites conservadores y comunicarlos al estudiante. No afirmar que existe una cuota real de memoria si el navegador no la ofrece.
 
+## Resultados del laboratorio aportados por el usuario
+
+El usuario ejecutó las tres pruebas en navegador y compartió estos resultados:
+
+1. **Bucle infinito sin salida:** `Pyodide listo` seguido de `WATCHDOG_OK`; el iframe fue eliminado por el watchdog externo después de 5 segundos.
+2. **Salida continua:** se observó salida repetida y luego `WATCHDOG_OK`; el watchdog eliminó el iframe después de 5 segundos.
+3. **Asignación de 32 MiB:** Python informó `Asignados 32 MiB; prueba completada` y devolvió el control en 2,14 segundos.
+
+### Interpretación de evidencia
+
+- Las pruebas 1 y 2 demuestran que el temporizador del documento principal sigue actuando y puede eliminar el iframe mientras el runtime está ocupado ejecutando Python.
+- La prueba 3 demuestra que una asignación puntual de 32 MiB pudo completarse en ese entorno. No mide memoria máxima ni demuestra tolerancia a asignaciones crecientes.
+- El resultado visible no cuantifica la fluidez de toda la interfaz ni la latencia exacta del watchdog.
+- No se ha probado todavía la detención manual, la recreación posterior del runtime, la ausencia de mensajes tardíos en esta variante del laboratorio ni una carga progresiva de memoria.
+
 ## Estado
 
-**No aprobada todavía.** La revisión estática identifica mitigaciones útiles y un camino de terminación, pero no demuestra resistencia ante DoS ni límites efectivos de CPU/memoria. No se cambió el runtime.
+**Validación parcial favorable.** Se aprueban los tres escenarios concretos ejecutados en el laboratorio, con el alcance y las limitaciones descritas. La fase 4H completa permanece pendiente hasta probar detención manual, ciclo detener/recrear, mensajes tardíos y una prueba de memoria progresiva acotada. El runtime funcional no se ha modificado. No se cambió el runtime.
 
 
 ## Laboratorio controlado preparado
