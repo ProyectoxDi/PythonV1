@@ -79,6 +79,28 @@ Los cuatro escenarios se ejecutaron y devolvieron `SCENARIO_PASS`:
 
 Estos resultados validan los cuatro comportamientos concretos del laboratorio en el navegador utilizado. No prueban un límite real de memoria, el comportamiento en todos los navegadores/dispositivos ni la ausencia absoluta de fallos o fugas.
 
+## Integración ampliada — primera ejecución y corrección pendiente de revalidación
+
+El usuario ejecutó los siete escenarios del laboratorio ampliado:
+
+| Escenario | Resultado aportado |
+|---|---|
+| Blockly → Python → Pyodide | PASS |
+| Importar NumPy | PASS |
+| `input()` manual | PASS |
+| Detención manual | PASS |
+| Límite de salida | FAIL |
+| Bloqueo de concurrencia | PASS |
+| Ejecución normal | PASS |
+
+El fallo del límite de salida mostró que el programa terminaba correctamente y que la prueba no detectaba el aviso de truncamiento. La revisión del código encontró un caso límite: si el contador ya había alcanzado exactamente los 50.000 caracteres, las llamadas posteriores retornaban antes de emitir el aviso. Se corrigió `sendBoundedOutput()` para notificar tanto al truncar un bloque como al alcanzar el límite exacto, y para emitir el aviso si llegan bloques posteriores.
+
+También se amplió la prueba para registrar longitud capturada, presencia del aviso y si el código posterior al bucle llegó a ejecutarse. La corrección está en esta rama aislada y **requiere repetir la prueba de límite de salida en navegador**. No se considera aprobada todavía.
+
+Commits de corrección:
+- Runtime: `c7ea76374efb7d02d696e658afc6b8eae29c6c37`
+- Diagnóstico de laboratorio: `81fb4b81e7c87446a04737eca5e1ea8c0b7abf92`
+
 ## Estado
 
 **Implementación inicial y cuatro escenarios del laboratorio básico aprobados por el usuario.** La validación ampliada de Blockly, paquetes Python, `input()` manual, detención manual, límite de salida y concurrencia está pendiente de ejecución. Google Auth y Drive no cambiaron en esta rama; su operación en vivo todavía no se ha revalidado. No se ha modificado `feature/google-auth-progress`, `main` ni producción. No se ha habilitado ningún servicio de pago ni Firebase Storage.
