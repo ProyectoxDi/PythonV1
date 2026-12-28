@@ -555,7 +555,7 @@ window.ACADEMIA.EDITOR = {
                 <div class="editor-panel-title">
 
                   <span class="editor-panel-title-icon">
-                    ${${window.ACADEMIA.ICONS.render("code")}}
+                    ${window.ACADEMIA.ICONS.render("code")}
                   </span>
 
                   Código Python
