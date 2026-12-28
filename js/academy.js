@@ -21,7 +21,7 @@ window.ACADEMIA.ACADEMY = {
       name: "Explorador",
       description: "Reconoce y comprende las instrucciones.",
       detail: "Primeros pasos con orientación.",
-      icon: "🌱",
+      icon: "leaf",
       challenges: "01 - 02"
     },
     {
@@ -29,7 +29,7 @@ window.ACADEMIA.ACADEMY = {
       name: "Constructor",
       description: "Construye programas con ayuda.",
       detail: "Practica y conecta instrucciones.",
-      icon: "🧱",
+      icon: "package",
       challenges: "03 - 04"
     },
     {
@@ -37,7 +37,7 @@ window.ACADEMIA.ACADEMY = {
       name: "Programador",
       description: "Aplica lo que has aprendido.",
       detail: "Resuelve actividades de manera independiente.",
-      icon: "💻",
+      icon: "laptop",
       challenges: "05 - 06"
     },
     {
@@ -45,7 +45,7 @@ window.ACADEMIA.ACADEMY = {
       name: "Resolutor",
       description: "Resuelve problemas utilizando algoritmos.",
       detail: "Analiza y encuentra soluciones.",
-      icon: "🧠",
+      icon: "brain",
       challenges: "07 - 08"
     },
     {
@@ -53,7 +53,7 @@ window.ACADEMIA.ACADEMY = {
       name: "Experto",
       description: "Integra tus conocimientos.",
       detail: "Demuestra lo que puedes crear.",
-      icon: "🏆",
+      icon: "trophy",
       challenges: "09 - 10"
     }
   ],
@@ -176,7 +176,7 @@ window.ACADEMIA.ACADEMY = {
           <article class="topic-card topic-card-compact" data-topic="${this.escapeHTML(topic.id)}"
             role="button" tabindex="0" aria-label="Abrir tema ${this.escapeHTML(topic.name)}">
             <div class="topic-card-top">
-              <span class="topic-icon">${this.escapeHTML(topic.icon)}</span>
+              <span class="topic-icon">${window.ACADEMIA.ICONS.render(topic.icon)}</span>
               <span class="topic-number">TEMA ${this.escapeHTML(String(topic.id).padStart(2, "0"))}</span>
             </div>
             <div class="topic-card-content">
@@ -390,7 +390,7 @@ window.ACADEMIA.ACADEMY = {
             <div class="selected-topic-heading">
 
               <span class="selected-topic-icon">
-                ${this.escapeHTML(topic.icon)}
+                ${window.ACADEMIA.ICONS.render(topic.icon)}
               </span>
 
               <div>
@@ -444,7 +444,7 @@ window.ACADEMIA.ACADEMY = {
                 <div class="level-card-header">
 
                   <span class="level-icon">
-                    ${this.escapeHTML(level.icon)}
+                    ${window.ACADEMIA.ICONS.render(level.icon)}
                   </span>
 
                   <span class="level-number">
@@ -690,7 +690,7 @@ window.ACADEMIA.ACADEMY = {
 
           <div class="challenge-note">
 
-            <span>💡</span>
+            <span class="challenge-note-icon">${window.ACADEMIA.ICONS.render("lightbulb")}</span>
 
             <p>
               Lee cuidadosamente cada desafío.
@@ -809,7 +809,7 @@ window.ACADEMIA.ACADEMY = {
 
           ${extraHeaderContent}
 
-          <button class="theme-toggle-button" type="button" data-theme-toggle aria-label="Activar modo oscuro" title="Activar modo oscuro"><span data-theme-icon aria-hidden="true">🌙</span><span data-theme-label>Modo noche</span></button>
+          <button class="theme-toggle-button" type="button" data-theme-toggle aria-label="Activar modo oscuro" title="Activar modo oscuro"><span data-theme-icon aria-hidden="true"></span><span data-theme-label>Modo noche</span></button>
 
         </div>
 
