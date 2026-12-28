@@ -267,3 +267,8 @@ button:disabled { cursor: not-allowed; opacity: .65; }
   }
   .card:hover, .btn-primary:hover { transform: none !important; }
 }
+
+:root[data-theme="dark"] .btn-primary:hover {
+  background: #3b6fa8;
+  color: #ffffff;
+}
