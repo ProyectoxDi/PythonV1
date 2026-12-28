@@ -14,7 +14,7 @@ window.ACADEMIA.TOPICS = [
     subtitle: "Secuencias e instrucciones",
     description: "Aprende a organizar instrucciones para construir tus primeros algoritmos.",
     category: "Fundamentos",
-    icon: "🧩"
+    icon: "puzzle"
   },
 
   {
@@ -23,7 +23,7 @@ window.ACADEMIA.TOPICS = [
     subtitle: "La función print()",
     description: "Descubre cómo mostrar mensajes y resultados en Python.",
     category: "Fundamentos",
-    icon: "💬"
+    icon: "message"
   },
 
   {
@@ -32,7 +32,7 @@ window.ACADEMIA.TOPICS = [
     subtitle: "Números y textos",
     description: "Reconoce los diferentes tipos de datos que utilizan los programas.",
     category: "Fundamentos",
-    icon: "🔢"
+    icon: "hash"
   },
 
   {
@@ -41,7 +41,7 @@ window.ACADEMIA.TOPICS = [
     subtitle: "Guardar información",
     description: "Aprende a guardar y utilizar información mediante variables.",
     category: "Fundamentos",
-    icon: "📦"
+    icon: "package"
   },
 
   {
@@ -50,7 +50,7 @@ window.ACADEMIA.TOPICS = [
     subtitle: "Calcular con Python",
     description: "Realiza operaciones matemáticas utilizando instrucciones de programación.",
     category: "Fundamentos",
-    icon: "➕"
+    icon: "plus"
   },
 
   {
@@ -59,7 +59,7 @@ window.ACADEMIA.TOPICS = [
     subtitle: "La función input()",
     description: "Aprende a recibir información escrita por el usuario.",
     category: "Fundamentos",
-    icon: "⌨️"
+    icon: "keyboard"
   },
 
   {
@@ -68,7 +68,7 @@ window.ACADEMIA.TOPICS = [
     subtitle: "int() y float()",
     description: "Convierte datos para realizar operaciones correctamente.",
     category: "Fundamentos",
-    icon: "🔄"
+    icon: "repeat"
   },
 
   {
@@ -77,7 +77,7 @@ window.ACADEMIA.TOPICS = [
     subtitle: "Comparar valores",
     description: "Compara números y datos para descubrir si son iguales o diferentes.",
     category: "Decisiones",
-    icon: "⚖️"
+    icon: "scale"
   },
 
   {
@@ -86,7 +86,7 @@ window.ACADEMIA.TOPICS = [
     subtitle: "La instrucción if",
     description: "Aprende a ejecutar instrucciones cuando se cumple una condición.",
     category: "Decisiones",
-    icon: "🚦"
+    icon: "git"
   },
 
   {
@@ -95,7 +95,7 @@ window.ACADEMIA.TOPICS = [
     subtitle: "if, else y elif",
     description: "Construye programas que pueden tomar diferentes caminos.",
     category: "Decisiones",
-    icon: "🔀"
+    icon: "brain"
   },
 
   {
@@ -104,7 +104,7 @@ window.ACADEMIA.TOPICS = [
     subtitle: "and, or y not",
     description: "Combina condiciones para tomar decisiones más completas.",
     category: "Decisiones",
-    icon: "🧠"
+    icon: "target"
   },
 
   {
@@ -113,7 +113,7 @@ window.ACADEMIA.TOPICS = [
     subtitle: "Condiciones dentro de condiciones",
     description: "Resuelve problemas utilizando varias decisiones relacionadas.",
     category: "Decisiones",
-    icon: "🎯"
+    icon: "hash"
   },
 
   {
@@ -122,7 +122,7 @@ window.ACADEMIA.TOPICS = [
     subtitle: "Sumatorias y conteos",
     description: "Aprende a contar elementos y acumular resultados.",
     category: "Repeticiones",
-    icon: "🔢"
+    icon: "repeat"
   },
 
   {
@@ -131,7 +131,7 @@ window.ACADEMIA.TOPICS = [
     subtitle: "Repeticiones controladas",
     description: "Repite instrucciones una cantidad determinada de veces.",
     category: "Repeticiones",
-    icon: "🔁"
+    icon: "repeat2"
   },
 
   {
@@ -140,7 +140,7 @@ window.ACADEMIA.TOPICS = [
     subtitle: "Repetir mientras se cumpla",
     description: "Construye repeticiones que dependen de una condición.",
     category: "Repeticiones",
-    icon: "♻️"
+    icon: "repeat"
   },
 
   {
@@ -149,7 +149,7 @@ window.ACADEMIA.TOPICS = [
     subtitle: "Controlar repeticiones",
     description: "Aprende a detener o saltar pasos dentro de un ciclo.",
     category: "Repeticiones",
-    icon: "⏭️"
+    icon: "text"
   },
 
   {
@@ -158,7 +158,7 @@ window.ACADEMIA.TOPICS = [
     subtitle: "Trabajar con palabras",
     description: "Manipula textos y utiliza operaciones con cadenas de caracteres.",
     category: "Datos",
-    icon: "🔤"
+    icon: "list"
   },
 
   {
@@ -167,7 +167,7 @@ window.ACADEMIA.TOPICS = [
     subtitle: "Guardar varios datos",
     description: "Organiza diferentes valores dentro de una misma lista.",
     category: "Datos",
-    icon: "📋"
+    icon: "pin"
   },
 
   {
@@ -176,7 +176,7 @@ window.ACADEMIA.TOPICS = [
     subtitle: "Ubicar elementos",
     description: "Accede a los elementos de una lista mediante sus posiciones.",
     category: "Datos",
-    icon: "📍"
+    icon: "map"
   },
 
   {
@@ -185,7 +185,7 @@ window.ACADEMIA.TOPICS = [
     subtitle: "Agregar, quitar y modificar",
     description: "Aprende a modificar y administrar los elementos de una lista.",
     category: "Datos",
-    icon: "🗂️"
+    icon: "pin"
   },
 
   {
@@ -194,7 +194,7 @@ window.ACADEMIA.TOPICS = [
     subtitle: "Explorar listas",
     description: "Recorre los elementos de una lista utilizando ciclos.",
     category: "Datos",
-    icon: "🚶"
+    icon: "chart"
   },
 
   {
@@ -203,7 +203,7 @@ window.ACADEMIA.TOPICS = [
     subtitle: "Analizar información",
     description: "Calcula cantidades, sumas, promedios y otros resultados.",
     category: "Datos",
-    icon: "📊"
+    icon: "settings"
   },
 
   {
@@ -212,7 +212,7 @@ window.ACADEMIA.TOPICS = [
     subtitle: "Crear instrucciones propias",
     description: "Agrupa instrucciones para construir funciones reutilizables.",
     category: "Funciones",
-    icon: "⚙️"
+    icon: "send"
   },
 
   {
@@ -221,7 +221,7 @@ window.ACADEMIA.TOPICS = [
     subtitle: "Enviar información a funciones",
     description: "Aprende a utilizar parámetros para personalizar funciones.",
     category: "Funciones",
-    icon: "📨"
+    icon: "code"
   },
 
   {
@@ -230,7 +230,7 @@ window.ACADEMIA.TOPICS = [
     subtitle: "Devolver resultados",
     description: "Comprende cómo una función puede devolver un resultado.",
     category: "Funciones",
-    icon: "↩️"
+    icon: "send"
   },
 
   {
@@ -239,7 +239,7 @@ window.ACADEMIA.TOPICS = [
     subtitle: "Organizar programas",
     description: "Combina funciones para resolver problemas de mayor complejidad.",
     category: "Funciones",
-    icon: "🧰"
+    icon: "package"
   },
 
   {
@@ -248,7 +248,7 @@ window.ACADEMIA.TOPICS = [
     subtitle: "Datos con claves y valores",
     description: "Organiza información utilizando claves para identificar cada dato.",
     category: "Datos",
-    icon: "📚"
+    icon: "book"
   },
 
   {
@@ -257,7 +257,7 @@ window.ACADEMIA.TOPICS = [
     subtitle: "Combinar conocimientos",
     description: "Utiliza diferentes conceptos de programación para resolver problemas.",
     category: "Integración",
-    icon: "🧩"
+    icon: "puzzle"
   },
 
   {
@@ -266,7 +266,7 @@ window.ACADEMIA.TOPICS = [
     subtitle: "Encontrar y corregir errores",
     description: "Identifica errores y mejora el funcionamiento de tus programas.",
     category: "Integración",
-    icon: "🔍"
+    icon: "search"
   },
 
   {
@@ -275,7 +275,7 @@ window.ACADEMIA.TOPICS = [
     subtitle: "Crear un programa completo",
     description: "Integra tus conocimientos para desarrollar un proyecto de programación.",
     category: "Integración",
-    icon: "🏆"
+    icon: "trophy"
   }
 
 ];
