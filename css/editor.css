@@ -1239,7 +1239,7 @@ form.editor-console-input {
 }
 
 .editor-blockly-container {
-  overflow: hidden;
+  overflow: visible;
 }
 
 .editor-blockly-container .blocklySvg {
