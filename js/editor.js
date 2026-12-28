@@ -21,6 +21,7 @@ window.ACADEMIA.EDITOR = {
   currentProgressAttemptId: null,
 
   resizeHandler: null,
+  resizeObserver: null,
 
   isExecuting: false,
   isBlocklyReady: false,
@@ -1368,6 +1369,10 @@ window.ACADEMIA.EDITOR = {
 
         toolbox: toolbox,
 
+        // Mantener las categorías en una columna lateral, no en una barra superior.
+        toolboxPosition: "start",
+        horizontalLayout: false,
+
         grid: {
 
           spacing: 20,
@@ -1477,35 +1482,30 @@ window.ACADEMIA.EDITOR = {
 
       this.updatePythonCode();
 
-      this.resizeHandler = () => {
-
+      const resizeBlockly = () => {
         if (sessionId !== this.sessionId) return;
-
-        if (this.workspace === createdWorkspace) {
-
-          BlocklyLibrary.svgResize(createdWorkspace);
-
-        }
-
+        if (this.workspace !== createdWorkspace) return;
+        if (!container.isConnected || !container.clientWidth || !container.clientHeight) return;
+        BlocklyLibrary.svgResize(createdWorkspace);
       };
 
-      window.addEventListener(
-        "resize",
-        this.resizeHandler
-      );
+      this.resizeHandler = resizeBlockly;
+      window.addEventListener("resize", resizeBlockly, { passive: true });
+
+      // Blockly necesita recalcular su SVG cuando cambian las dimensiones del panel,
+      // no solamente cuando cambia el tamaño de la ventana.
+      if (typeof ResizeObserver === "function") {
+        this.resizeObserver = new ResizeObserver(() => {
+          requestAnimationFrame(resizeBlockly);
+        });
+        this.resizeObserver.observe(container);
+      }
 
       requestAnimationFrame(() => {
-
-        if (sessionId !== this.sessionId) return;
-
-        if (this.workspace === createdWorkspace) {
-
-          BlocklyLibrary.svgResize(createdWorkspace);
-
+        resizeBlockly();
+        if (sessionId === this.sessionId && this.workspace === createdWorkspace) {
           createdWorkspace.scrollCenter();
-
         }
-
       });
 
       const categoryNames = {
@@ -3113,14 +3113,13 @@ window.ACADEMIA.EDITOR = {
      */
 
     if (this.resizeHandler) {
-
-      window.removeEventListener(
-        "resize",
-        this.resizeHandler
-      );
-
+      window.removeEventListener("resize", this.resizeHandler);
       this.resizeHandler = null;
+    }
 
+    if (this.resizeObserver) {
+      this.resizeObserver.disconnect();
+      this.resizeObserver = null;
     }
 
 
