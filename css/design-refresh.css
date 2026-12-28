@@ -129,7 +129,7 @@ body {
   max-width: 440px;
   border-radius: 12px;
   box-shadow: 0 16px 36px rgba(16, 34, 56, .16);
-  transform: none;
+  transform: rotate(2deg);
 }
 .code-card-header { height: 42px; }
 .code-card-body { padding: 24px; line-height: 1.9; }
@@ -269,3 +269,22 @@ button:disabled { cursor: not-allowed; opacity: .65; }
   background: #3b6fa8;
   color: #ffffff;
 }
+
+
+/* Iconografía SVG de interfaz */
+.feature-icon svg, .topic-icon svg, .selected-topic-icon svg, .level-icon svg,
+.challenge-level-icon svg, .editor-panel-title-icon svg, .editor-section-icon svg,
+.challenge-note-icon svg, .editor-tool-button svg, [data-theme-icon] svg {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.16em;
+  flex: 0 0 auto;
+}
+.feature-icon svg { width: 25px; height: 25px; }
+.topic-icon svg, .selected-topic-icon svg, .level-icon svg { width: 1em; height: 1em; }
+.editor-section-icon { display: inline-flex; align-items: center; margin-right: 8px; color: var(--color-primary); }
+.challenge-note-icon { display: inline-flex; color: var(--color-primary); }
+.editor-tool-button svg { margin-right: 5px; }
+.code-card { transform: rotate(2deg); }
+@media (max-width: 720px) { .code-card { transform: rotate(1deg); } }
