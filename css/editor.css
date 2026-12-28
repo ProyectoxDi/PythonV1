@@ -1276,3 +1276,23 @@ form.editor-console-input {
     min-height: 0;
   }
 }
+
+
+/* ==========================================================
+   MÁRGENES DEL EDITOR · REGLA ÚNICA FINAL
+   El <main> ocupa el ancho disponible y el gutter vive dentro
+   del propio contenedor. Así ambos bordes son simétricos.
+   ========================================================== */
+.main-content.editor-page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  padding: 24px var(--page-gutter, clamp(18px, 3vw, 48px)) 35px;
+}
+
+@media (max-width: 768px) {
+  .main-content.editor-page {
+    padding: 20px var(--page-gutter, 18px) 30px;
+  }
+}
