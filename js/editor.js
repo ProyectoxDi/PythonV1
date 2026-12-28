@@ -475,15 +475,15 @@ window.ACADEMIA.EDITOR = {
 
           <section class="editor-challenge-information" aria-label="Información del reto">
             <details class="editor-challenge-card editor-challenge-accordion" open>
-              <summary><span>📘</span><strong>Enunciado</strong></summary>
+              <summary><span class="editor-section-icon">window.ACADEMIA.ICONS.render("book")</span><strong>Enunciado</strong></summary>
               <p class="editor-challenge-statement" id="editor-challenge-statement">Cargando enunciado...</p>
             </details>
             <details class="editor-challenge-card editor-challenge-accordion" open>
-              <summary><span>📋</span><strong>Instrucciones</strong></summary>
+              <summary><span class="editor-section-icon">window.ACADEMIA.ICONS.render("list")</span><strong>Instrucciones</strong></summary>
               <ol class="editor-challenge-instructions" id="editor-challenge-instructions"><li>Cargando instrucciones...</li></ol>
             </details>
             <details class="editor-challenge-card editor-challenge-accordion" open>
-              <summary><span>💡</span><strong>Pistas</strong></summary>
+              <summary><span class="editor-section-icon">window.ACADEMIA.ICONS.render("lightbulb")</span><strong>Pistas</strong></summary>
               <div class="editor-challenge-hints" id="editor-challenge-hints">Cargando pistas...</div>
             </details>
           </section>
@@ -498,7 +498,7 @@ window.ACADEMIA.EDITOR = {
                   <button class="editor-tool-button" id="editor-undo" type="button">↶ Deshacer</button>
                   <button class="editor-tool-button" id="editor-redo" type="button">↷ Rehacer</button>
                   <button class="editor-tool-button" id="editor-center" type="button">⊙ Centrar</button>
-                  <button class="editor-tool-button" id="editor-clear" type="button">🗑 Limpiar bloques</button>
+                  <button class="editor-tool-button" id="editor-clear" type="button">window.ACADEMIA.ICONS.render("trash") Limpiar bloques</button>
                 </div>
               </section>
 
@@ -509,7 +509,7 @@ window.ACADEMIA.EDITOR = {
                 <div class="editor-panel-title">
 
                   <span class="editor-panel-title-icon">
-                    🧩
+                    ${window.ACADEMIA.ICONS.render("puzzle")}
                   </span>
 
                   Bloques de programación
@@ -555,7 +555,7 @@ window.ACADEMIA.EDITOR = {
                 <div class="editor-panel-title">
 
                   <span class="editor-panel-title-icon">
-                    🐍
+                    ${window.ACADEMIA.ICONS.render("code")}
                   </span>
 
                   Código Python
@@ -627,7 +627,7 @@ window.ACADEMIA.EDITOR = {
             >
 
               <div class="editor-console-empty">
-                <span>🐍</span>
+                <span>window.ACADEMIA.ICONS.render("code")</span>
                 <p>
                   Construye tu programa y presiona
                   <strong>Ejecutar programa</strong>.
@@ -2415,7 +2415,7 @@ window.ACADEMIA.EDITOR = {
 
       <div class="editor-console-empty">
 
-        <span>🐍</span>
+        <span>window.ACADEMIA.ICONS.render("code")</span>
 
         <p>
           Consola limpia. Ejecuta tu programa para ver los resultados.
