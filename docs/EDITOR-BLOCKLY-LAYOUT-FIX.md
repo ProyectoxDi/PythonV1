@@ -27,3 +27,11 @@ La actualización estática quedó registrada en GitHub. No se ha ejecutado un n
 7. Ejecutar el programa y confirmar salida correcta en consola.
 
 La prueba debe realizarse en un Preview de esta rama, no en producción. No usar datos reales ni credenciales/tokens compartidos.
+
+## Validación funcional aportada por el usuario
+
+El usuario confirmó como correctos los puntos 1–4: categorías del reto, aparición de bloques, arrastre al espacio de trabajo y generación del código Python.
+
+El punto 5 (equilibrio de márgenes izquierdo/derecho) fue reportado con errores. Para corregir la cascada, se añadió al final de `css/editor.css` una regla de mayor especificidad para `.main-content.editor-page`: el `main` ocupa el 100% del ancho y el gutter se aplica como padding interno simétrico. Se conserva el gutter adaptable `--page-gutter`.
+
+La simetría exacta debe confirmarse visualmente en el Preview actualizado; no se declara verificada por inspección estática.
