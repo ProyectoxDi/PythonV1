@@ -1,0 +1,29 @@
+# Corrección del editor Blockly y distribución visual
+
+## Alcance
+
+Cambios realizados en la rama `security/phase-4i-runtime-watchdog`, sin modificar `main`, la rama funcional ni producción.
+
+## Cambios
+
+- Se fija explícitamente el toolbox de Blockly en orientación lateral (`toolboxPosition: "start"`, `horizontalLayout: false`). La captura mostraba la categoría «Inicio» como una franja horizontal, por lo que esta configuración corrige la orientación implícita que estaba usando el editor.
+- Se añade `ResizeObserver` al contenedor Blockly. El SVG se recalcula cuando cambia el tamaño real del panel, no solamente cuando cambia el tamaño de la ventana.
+- Se desconecta el observador al destruir el editor para evitar listeners/observadores residuales entre retos.
+- Se consolidan las dimensiones finales de los paneles: altura compartida y limitada en escritorio, paneles apilados en tablet y móvil, y desplazamiento interno del código Python.
+- Se evita imponer varias alturas mínimas acumulativas sobre el mismo espacio de trabajo.
+
+## Límites de validación
+
+La actualización estática quedó registrada en GitHub. No se ha ejecutado un navegador ni se ha inspeccionado un despliegue Preview de esta rama. Por ello, todavía no se declara resuelto el flyout de «Inicio» ni se certifica la distribución visual.
+
+## Pruebas requeridas en Preview
+
+1. Abrir un reto y comprobar que las categorías aparecen en una columna lateral.
+2. Seleccionar «Inicio» y comprobar que aparece el bloque `imprimir texto` con «Hola, Python».
+3. Arrastrar el bloque al workspace y comprobar que el panel Python muestra `print("Hola, Python")` (o su representación equivalente).
+4. Redimensionar la ventana y comprobar que Blockly ocupa el panel completo y que el toolbox/flyout no queda recortado.
+5. Comprobar que bloques y Python tienen altura equilibrada en escritorio.
+6. Comprobar tablet/móvil: paneles apilados, sin solapamiento horizontal.
+7. Ejecutar el programa y confirmar salida correcta en consola.
+
+La prueba debe realizarse en un Preview de esta rama, no en producción. No usar datos reales ni credenciales/tokens compartidos.
