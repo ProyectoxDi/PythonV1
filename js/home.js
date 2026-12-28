@@ -89,17 +89,17 @@ window.ACADEMIA.HOME = {
             </div>
             <div class="features-grid">
               <article class="card feature-card">
-                <div class="feature-icon feature-blue">window.ACADEMIA.ICONS.render("puzzle")</div>
+                <div class="feature-icon feature-blue">${window.ACADEMIA.ICONS.render("puzzle")}</div>
                 <h3>Programa con bloques</h3>
                 <p>Construye algoritmos conectando instrucciones visuales.</p>
               </article>
               <article class="card feature-card">
-                <div class="feature-icon feature-purple">window.ACADEMIA.ICONS.render("code")</div>
+                <div class="feature-icon feature-purple">${window.ACADEMIA.ICONS.render("code")}</div>
                 <h3>Descubre Python</h3>
                 <p>Observa cómo tus bloques se convierten en código real.</p>
               </article>
               <article class="card feature-card">
-                <div class="feature-icon feature-green">window.ACADEMIA.ICONS.render("trophy")</div>
+                <div class="feature-icon feature-green">${window.ACADEMIA.ICONS.render("trophy")}</div>
                 <h3>Supera desafíos</h3>
                 <p>Resuelve retos y avanza a tu propio ritmo.</p>
               </article>
