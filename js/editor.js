@@ -684,34 +684,45 @@ window.ACADEMIA.EDITOR = {
      CATEGORÍAS BLOCKLY
      ======================================================== */
 
-  getAvailableCategories: function (topicId) {
+  getAvailableCategories: function (topicId, challenge) {
+
+    const categoryKeys = {
+      "inicio": "inicio",
+      "datos": "datos",
+      "variables": "variables",
+      "matematicas": "matematicas",
+      "matemáticas": "matematicas",
+      "decisiones": "decisiones",
+      "repeticiones": "repeticiones",
+      "texto": "texto",
+      "listas": "listas",
+      "funciones": "funciones",
+      "diccionarios": "diccionarios",
+      "integracion": "integracion",
+      "integración": "integracion"
+    };
+
+    // El reto define las categorías pedagógicamente permitidas.
+    // Se conserva el desbloqueo por tema como respaldo para retos antiguos.
+    if (challenge && Array.isArray(challenge.allowedCategories) &&
+        challenge.allowedCategories.length) {
+      const allowed = challenge.allowedCategories
+        .map(value => String(value).trim().toLowerCase())
+        .map(value => categoryKeys[value])
+        .filter(Boolean);
+      return [...new Set(allowed)];
+    }
 
     const id = Number(topicId);
-
-    const categories = [];
-
-    categories.push("inicio");
-
+    const categories = ["inicio"];
     if (id >= 2) categories.push("datos");
-
-    if (id >= 4) categories.push("variables");
-
-    if (id >= 4) categories.push("matematicas");
-
+    if (id >= 4) categories.push("variables", "matematicas");
     if (id >= 8) categories.push("decisiones");
-
     if (id >= 13) categories.push("repeticiones");
-
-    if (id >= 17) categories.push("texto");
-
-    if (id >= 17) categories.push("listas");
-
+    if (id >= 17) categories.push("texto", "listas");
     if (id >= 23) categories.push("funciones");
-
     if (id >= 27) categories.push("diccionarios");
-
     if (id >= 28) categories.push("integracion");
-
     return categories;
 
   },
@@ -721,10 +732,10 @@ window.ACADEMIA.EDITOR = {
      CONSTRUIR CAJA DE HERRAMIENTAS
      ======================================================== */
 
-  buildToolbox: function (topicId) {
+  buildToolbox: function (topicId, challenge) {
 
     const available =
-      this.getAvailableCategories(topicId);
+      this.getAvailableCategories(topicId, challenge);
 
     const toolbox = document.createElement("xml");
 
@@ -1345,8 +1356,10 @@ window.ACADEMIA.EDITOR = {
 
       const BlocklyLibrary = window.Blockly;
 
+      const challenge = this.getCurrentChallenge();
       const toolbox = this.buildToolbox(
-        this.currentTopicId
+        this.currentTopicId,
+        challenge
       );
 
       if (!toolbox || !toolbox.children.length) {
@@ -1456,9 +1469,6 @@ window.ACADEMIA.EDITOR = {
        * el listener de cambios y actualizar el código.
        */
 
-      const challenge =
-        this.getCurrentChallenge();
-
       const hasInitialBlocks =
         this.loadInitialBlocks(
           createdWorkspace,
@@ -1526,7 +1536,8 @@ window.ACADEMIA.EDITOR = {
 
       const activeCategories =
         this.getAvailableCategories(
-          this.currentTopicId
+          this.currentTopicId,
+          challenge
         ).map(name => categoryNames[name]);
 
       const statusMessage = hasInitialBlocks
