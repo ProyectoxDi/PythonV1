@@ -1197,3 +1197,83 @@ form.editor-console-input {
     white-space: normal;
   }
 }
+
+
+/* ==========================================================
+   ESTABILIZACIÓN DEL ESPACIO DE TRABAJO · FASE 4I
+   Reglas finales unificadas para evitar alturas acumuladas.
+   ========================================================== */
+
+.editor-page {
+  min-width: 0;
+}
+
+.editor-workspace-layout {
+  align-items: stretch;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+}
+
+.editor-blockly-column {
+  min-width: 0;
+  min-height: 0;
+}
+
+.editor-panel,
+.editor-blockly-column .editor-blockly-panel,
+.editor-workspace-layout .editor-python-panel {
+  height: clamp(420px, 62vh, 680px);
+  min-height: 0;
+}
+
+.editor-blockly-container,
+#blockly-workspace,
+.editor-code-container {
+  height: 0;
+  min-height: 0;
+  flex: 1 1 0;
+}
+
+#blockly-workspace {
+  width: 100%;
+}
+
+.editor-blockly-container {
+  overflow: hidden;
+  contain: layout paint;
+}
+
+.editor-blockly-container .blocklySvg {
+  display: block;
+}
+
+.editor-code-container {
+  overflow: auto;
+}
+
+.editor-code {
+  box-sizing: border-box;
+  min-height: 100%;
+}
+
+@media (max-width: 1050px) {
+  .editor-workspace-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .editor-panel,
+  .editor-blockly-column .editor-blockly-panel,
+  .editor-workspace-layout .editor-python-panel {
+    height: 500px;
+    min-height: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .editor-panel,
+  .editor-blockly-column .editor-blockly-panel,
+  .editor-workspace-layout .editor-python-panel {
+    height: 440px;
+    min-height: 0;
+  }
+}
