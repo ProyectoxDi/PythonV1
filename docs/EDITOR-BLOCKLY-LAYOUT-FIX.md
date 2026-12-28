@@ -35,3 +35,14 @@ El usuario confirmó como correctos los puntos 1–4: categorías del reto, apar
 El punto 5 (equilibrio de márgenes izquierdo/derecho) fue reportado con errores. Para corregir la cascada, se añadió al final de `css/editor.css` una regla de mayor especificidad para `.main-content.editor-page`: el `main` ocupa el 100% del ancho y el gutter se aplica como padding interno simétrico. Se conserva el gutter adaptable `--page-gutter`.
 
 La simetría exacta debe confirmarse visualmente en el Preview actualizado; no se declara verificada por inspección estática.
+
+## Validación final del usuario
+
+El usuario confirmó visualmente que las tres comprobaciones de márgenes y alineación son perfectas:
+1. Distancia del borde izquierdo al contenido.
+2. Distancia del borde derecho al contenido.
+3. Alineación de los paneles con la cabecera.
+
+Combinado con las validaciones funcionales anteriores (categorías del reto, aparición de bloques, arrastre y generación de Python), quedan confirmados los cinco criterios de aceptación de esta corrección.
+
+Estado: **validado por el usuario en Preview**. Esta validación cubre el editor y la distribución descritos; no equivale a una auditoría integral de todos los tamaños de pantalla ni a una prueba de seguridad completa.
