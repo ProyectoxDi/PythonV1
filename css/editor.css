@@ -1296,3 +1296,20 @@ form.editor-console-input {
     padding: 20px var(--page-gutter, 18px) 30px;
   }
 }
+
+/* Blockly dibuja el flyout fuera del SVG principal. El panel exterior
+   no debe recortarlo: el overflow visible del contenedor interior
+   por sí solo no basta si el panel padre conserva overflow:hidden. */
+.editor-blockly-panel {
+  overflow: visible;
+}
+
+.editor-blockly-panel .editor-panel-header {
+  border-top-left-radius: 11px;
+  border-top-right-radius: 11px;
+}
+
+.editor-blockly-container {
+  position: relative;
+  overflow: visible;
+}
