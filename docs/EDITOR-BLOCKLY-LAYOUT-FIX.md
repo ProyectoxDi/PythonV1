@@ -46,3 +46,29 @@ El usuario confirmó visualmente que las tres comprobaciones de márgenes y alin
 Combinado con las validaciones funcionales anteriores (categorías del reto, aparición de bloques, arrastre y generación de Python), quedan confirmados los cinco criterios de aceptación de esta corrección.
 
 Estado: **validado por el usuario en Preview**. Esta validación cubre el editor y la distribución descritos; no equivale a una auditoría integral de todos los tamaños de pantalla ni a una prueba de seguridad completa.
+
+
+## Corrección adicional de dimensiones
+
+La inspección de la cascada CSS detectó que #blockly-workspace recibía height: 0 y flex: 1 1 0, aunque el propio nodo no es un elemento flex dentro de un padre flex. Se añadió una regla final que lo convierte en bloque, le asigna width/height: 100% y elimina la dependencia de flex en ese nodo. El contenedor exterior permanece como elemento flexible de la columna Blockly y entrega el espacio disponible.
+
+Commit de esta corrección: 035ae0bc09f42d9b68d07b81c261db04137c6dac.
+
+## Auditoría de interfaz según el Prompt Maestro
+
+- **Espaciado:** los márgenes laterales y alineación fueron confirmados por el usuario en Preview. La cascada conserva varias redefiniciones históricas de .editor-heading, .editor-panel y reglas responsive; requieren consolidación controlada tras disponer de una captura completa.
+- **Color:** el editor conserva superficies claras y un acento azul existente. No se cambió la identidad ni se introdujeron degradados o efectos nuevos.
+- **Iconos:** la consistencia de iconos todavía requiere revisión visual.
+- **Textos:** no se modificó el contenido pedagógico.
+- **Tipografía:** hay reglas heredadas con pesos 700–800 y etiquetas con tracking; se anotan para revisión visual, no se cambian a ciegas sin inspeccionar la pantalla completa.
+- **Composición:** Blockly es la prioridad y Python es complementario. El layout se apila en breakpoints.
+- **Detalles:** radios y estados requieren revisión visual final.
+- **Elementos visuales:** no se añadieron imágenes decorativas.
+- **Movimiento:** falta comprobar que las transiciones respeten prefers-reduced-motion.
+
+## Estado real
+
+- Márgenes y alineación: confirmados por el usuario.
+- Categorías, bloques, arrastre y generación Python: hubo una confirmación anterior, pero posteriormente se reportó que no aparecía ningún grupo ni bloque. Se mantiene como no resuelto hasta repetir Preview con el último commit.
+- Altura y flyout después de 035ae0b: pendiente de Preview.
+- Auditoría visual completa de nueve pasadas: parcial, porque falta captura completa del estado actual.
