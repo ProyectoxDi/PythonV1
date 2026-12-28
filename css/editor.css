@@ -1240,7 +1240,6 @@ form.editor-console-input {
 
 .editor-blockly-container {
   overflow: hidden;
-  contain: layout paint;
 }
 
 .editor-blockly-container .blocklySvg {
