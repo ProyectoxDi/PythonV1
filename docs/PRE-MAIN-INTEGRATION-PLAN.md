@@ -167,3 +167,51 @@ La revisión estática inicial no ha identificado una ruptura evidente del aisla
 3. Verificar también headers de un recurso JavaScript servido por la misma Preview si se sospecha configuración por ruta.
 
 La URL Preview no pudo abrirse desde el entorno de auditoría por un fallo de resolución DNS; no se declara inspección HTTP ni visual. La verificación de cabeceras queda pendiente de evidencia del navegador del propietario.
+
+
+## Actualización de cabeceras y verificación del Preview — 29-12-2026
+
+### Identidad del deployment confirmada
+
+El propietario compartió los detalles de Cloudflare Pages del deployment `16179720-7f88-4b17-aa43-9e1a715e08e4`:
+
+- URL: `https://16179720.cursos2027.pages.dev`.
+- Alias: `integration-pre-main-validat.cursos2027.pages.dev`.
+- Rama: `integration/pre-main-validation`.
+- Commit publicado: `71a8e920d7bd396374bd64cde6355ce48c629f24`.
+- Estado: `Success`.
+
+El SHA coincide con el HEAD de integración conocido al momento de esa publicación. El deployment de ese SHA no incluía todavía el archivo `_headers` que se añadió después.
+
+### Evidencia HTTP aportada por el propietario
+
+En la respuesta del documento principal del Preview se observaron:
+
+- `Referrer-Policy: strict-origin-when-cross-origin`.
+- `X-Content-Type-Options: nosniff`.
+- No se mostraron `Content-Security-Policy`, `X-Frame-Options` ni `Strict-Transport-Security`.
+
+La conclusión se limita a los headers compartidos para esa respuesta y ese deployment; no demuestra la configuración global del dashboard ni de otros recursos/rutas.
+
+### Acción en la rama de integración
+
+Se restauró en `integration/pre-main-validation` el archivo `_headers` procedente de `security/phase-4e-csp-enforcement-proposal`, sin ampliar directivas ni inventar orígenes:
+
+- CSP con `default-src 'self'`, `base-uri 'self'`, `object-src 'none'`, `frame-ancestors 'none'` y `form-action 'self'`.
+- Permisos explícitos para los orígenes ya utilizados por Pyodide, Firebase y Google Auth/Drive.
+- `worker-src 'self' blob:` y `script-src` con `'wasm-unsafe-eval'` para compatibilidad con Pyodide.
+- `X-Content-Type-Options: nosniff`.
+- `Referrer-Policy: strict-origin-when-cross-origin`.
+- `X-Frame-Options: DENY`.
+
+Commit de incorporación de `_headers`: `2bcb72c3b81d56f88bc9094c7604ec255100f933`.
+
+La política es la misma que se sometió a las nueve validaciones de CSP de la fase 4E, pero esas pruebas previas no equivalen a una validación de este nuevo deployment con el runtime 4I y el rediseño integrados. Es obligatorio repetir la comprobación HTTP y las pruebas funcionales en el nuevo Preview generado por este commit.
+
+### Estado actualizado
+
+- El deployment `16179720` queda identificado como Preview de integración del commit `71a8e92`; no es el deployment posterior con `_headers`.
+- El nuevo commit de cabeceras debe generar un Preview posterior. Su SHA y headers efectivos quedan pendientes de comprobar.
+- No se ha añadido HSTS ni otras cabeceras no verificadas.
+- No se modificaron `main`, `feature/google-auth-progress`, las ramas de origen, la configuración de producción ni Firebase.
+- No se autoriza todavía una PR hacia `main`, merge ni despliegue de producción.
