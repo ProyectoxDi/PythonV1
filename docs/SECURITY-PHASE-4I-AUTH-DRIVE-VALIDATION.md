@@ -119,3 +119,10 @@ No se declara completa la integración hasta tener resultados del navegador para
 - No existe refresh automático del token de Drive en el código revisado.
 - El archivo de progreso de Drive no es una calificación oficial ni un registro inviolable.
 - El plan Firebase debe permanecer en Spark. No utilizar Firebase Storage ni habilitar Blaze/facturación.
+
+
+## Resultado final de validación manual — confirmado por el usuario
+
+El usuario confirmó posteriormente que todas las validaciones de la fase 4I quedaron completadas, incluyendo el ciclo de autenticación Google, autorización de Drive, sincronización/recuperación del progreso y navegación/regresión del editor.
+
+Esta anotación registra la confirmación global del usuario; no atribuye resultados individuales a subpruebas A1–F6 que no se hayan documentado por separado en este archivo. Se mantienen las limitaciones conocidas: el token de Drive no se renueva silenciosamente y puede requerir autorización nuevamente tras recargar o expirar.
