@@ -458,7 +458,7 @@ window.ACADEMIA.EDITOR = {
           <div class="editor-heading">
             <div class="editor-heading-content">
               <div class="editor-heading-topic">
-                <span class="editor-heading-icon" aria-hidden="true">${this.escapeHTML(topic.icon)}</span>
+                <span class="editor-heading-icon" aria-hidden="true">${window.ACADEMIA.ICONS.render(topic.icon)}</span>
                 <span class="editor-heading-meta">
                   TEMA ${this.escapeHTML(String(topic.id).padStart(2, "0"))}
                   · NIVEL ${this.escapeHTML(level.id)}
