@@ -429,3 +429,61 @@ button:disabled { cursor: not-allowed; opacity: .65; }
   outline-offset: 2px;
   box-shadow: 0 0 0 3px rgba(15,23,42,.55);
 }
+
+
+/* Selector día/noche: solo icono, siempre legible sobre la cabecera oscura.
+   El encabezado conserva su superficie en ambos temas; el glifo cambia
+   entre luna y sol desde theme.js, pero mantiene el mismo contraste. */
+.main-header .theme-toggle-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 36px;
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  overflow: hidden;
+  color: #e8f0fb;
+  background: rgba(255,255,255,.07);
+  border: 1px solid rgba(255,255,255,.24);
+  border-radius: 7px;
+  font-size: 0;
+  line-height: 0;
+  box-shadow: none;
+}
+.main-header .theme-toggle-button [data-theme-icon] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+}
+.main-header .theme-toggle-button [data-theme-icon] svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.main-header .theme-toggle-button:hover {
+  color: #fff;
+  background: rgba(255,255,255,.16);
+  border-color: rgba(255,255,255,.42);
+}
+.main-header .theme-toggle-button:focus-visible {
+  outline: 2px solid #bfdbfe;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px rgba(15,23,42,.55);
+}
+:root[data-theme="light"] .main-header .theme-toggle-button,
+:root[data-theme="dark"] .main-header .theme-toggle-button {
+  color: #e8f0fb;
+  background: rgba(255,255,255,.07);
+  border-color: rgba(255,255,255,.24);
+}
