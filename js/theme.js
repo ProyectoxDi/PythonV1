@@ -18,9 +18,7 @@ window.ACADEMIA.THEME = (function () {
     document.querySelectorAll("[data-theme-toggle]").forEach(button => {
       const dark = currentTheme === "dark";
       const icon = button.querySelector("[data-theme-icon]");
-      const label = button.querySelector("[data-theme-label]");
       if (icon) icon.innerHTML = window.ACADEMIA.ICONS.render(dark ? "sun" : "moon");
-      if (label) label.textContent = dark ? "Modo día" : "Modo noche";
       button.setAttribute("aria-label", dark ? "Activar modo día" : "Activar modo noche");
       button.title = dark ? "Activar modo día" : "Activar modo noche";
       button.setAttribute("aria-pressed", String(dark));
