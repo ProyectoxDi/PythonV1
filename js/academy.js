@@ -624,7 +624,7 @@ window.ACADEMIA.ACADEMY = {
             <div>
 
               <span class="challenge-level-icon">
-                ${this.escapeHTML(level.icon)}
+                ${window.ACADEMIA.ICONS.render(level.icon)}
               </span>
 
               <div>
