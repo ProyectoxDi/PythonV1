@@ -127,3 +127,10 @@ El usuario repitió el escenario de límite de salida tras la corrección. Resul
 La prueba confirma el límite de salida en este escenario. No implica que el motor detenga bucles infinitos que no produzcan salida; esa protección corresponde al watchdog de ejecución. Tampoco convierte el máximo de salida en una cuota de memoria del proceso.
 
 Con esta revalidación, los siete escenarios de integración aportados por el usuario están aprobados: Blockly→Python→Pyodide, NumPy, input() manual, detención manual, límite de salida, concurrencia y ejecución normal. Las pruebas de Google Auth/Drive y navegación/reinicio siguen pendientes para completar la integración global.
+
+
+## Cierre de fase 4I — confirmación posterior
+
+El usuario confirmó que todas las validaciones de la fase 4I están completadas. También confirmó la regresión de autenticación/Drive y navegación, y las validaciones del editor incluidas en el ciclo posterior.
+
+Esta confirmación cierra la matriz manual de fase 4I dentro de los escenarios probados. Se mantienen los límites técnicos ya descritos: el watchdog no es una cuota de CPU del sistema operativo ni un límite físico de memoria, y no constituye una prueba exhaustiva de todos los navegadores/dispositivos.
