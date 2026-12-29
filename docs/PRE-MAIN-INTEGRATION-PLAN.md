@@ -95,3 +95,43 @@ Hasta entonces, mantener la PR #1 como Draft, no cambiar su base, no fusionar, n
 - No debilitar el sandbox ni la CSP.
 - No usar datos reales de estudiantes.
 - No desplegar producción durante esta fase.
+
+
+## Auditoría diferencial inicial — 29-12-2026
+
+**Estado:** revisión estática parcial; no constituye aprobación de integración.
+
+### Arquitectura y runtime
+
+- `js/python-runtime.js` cambia de comunicación directa mediante `window.parent.postMessage` a un `MessageChannel` privado transferido al iframe.
+- El iframe conserva `sandbox="allow-scripts"`, sin `allow-same-origin`. El iframe acepta el canal solo desde `window.parent`, con tipo de conexión, `executionId` coincidente y exactamente un puerto transferido.
+- La página principal controla la vida del canal y cierra el puerto y elimina el iframe al finalizar.
+- Límites observados en la rama integrada: inicialización 120 s, ejecución 120 s, espera de `input()` 300 s y confirmación de respuesta 15 s. El presupuesto de ejecución se pausa durante la espera de entrada. La inicialización conserva su temporizador separado.
+- Estos hallazgos son de revisión de código. No sustituyen la regresión manual del Preview integrado.
+
+### Autenticación, Drive y progreso
+
+- `js/google-auth.js` y `js/drive-sync.js` son archivos nuevos respecto de `main`; la autenticación usa Firebase Auth y solicita el scope `drive.file`.
+- El token OAuth de Drive se mantiene en variables privadas de módulo y se pasa al sincronizador; el código revisado no lo escribe explícitamente en `localStorage` ni `sessionStorage`.
+- El progreso académico local sí utiliza `localStorage`. La persistencia local de Firebase Auth es `LOCAL`; no debe confundirse con persistir el token OAuth de Drive.
+- Drive comprueba la versión de sesión antes y después de peticiones y rechaza respuestas tardías de una sesión anterior. Un HTTP 401 cambia el estado a `reauthorize`; no se observa renovación silenciosa del token.
+- El archivo remoto se valida con límites de tamaño, cantidad y forma de registros; la importación reconstruye los datos con lista blanca. El progreso exportado excluye código de intentos y mensajes de error.
+- La revisión estática no verifica la configuración OAuth externa ni reemplaza las pruebas de navegador ya aportadas por el usuario en la fase 4I.
+
+### CSP y cabeceras — bloqueo pendiente
+
+- La rama `security/phase-4e-csp-enforcement-proposal` contiene un archivo `_headers` con CSP, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` y `X-Frame-Options: DENY`.
+- El archivo `_headers` no está presente en `security/phase-4i-runtime-watchdog` ni en `integration/pre-main-validation`.
+- Por tanto, la política versionada de la fase 4E no forma parte del árbol de integración actual. Esto no permite concluir si Cloudflare tiene reglas de cabeceras configuradas en el Dashboard.
+- No copiar ni inventar una política hasta verificar el Preview real, las reglas del proyecto Pages y las dependencias/orígenes que debe permitir la aplicación.
+- HSTS, Permissions Policy, COOP, COEP y CORP no se dan por configurados.
+
+### CI y alcance real
+
+- El workflow `Static quality checks` está en verde para `91d6866e08dc735f4efdda57f79265c7c4e08284`: [run 52554992961](https://github.com/ProyectoxDi/PythonV1/actions/runs/52554992961).
+- El workflow ejecuta `node --check` en JavaScript y comprueba referencias locales de `index.html`. No ejecuta pruebas unitarias, navegador, integración OAuth/Drive, análisis de CSP ni pruebas de seguridad.
+- Comparación actual: `integration/pre-main-validation` está 127 commits por delante y 0 por detrás de `main`. El conjunto incluye cambios funcionales y de seguridad, no solo interfaz.
+
+### Decisión provisional
+
+La revisión estática inicial no ha identificado una ruptura evidente del aislamiento del runtime ni del manejo de sesión Drive en los fragmentos revisados. Sin embargo, la ausencia de `_headers` en la rama integrada constituye un bloqueo de verificación de CSP. La auditoría del conjunto de 127 commits y la validación del Preview integrado siguen pendientes. No se autoriza PR hacia `main`, merge ni despliegue.
