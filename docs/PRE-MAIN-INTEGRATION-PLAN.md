@@ -135,3 +135,35 @@ Hasta entonces, mantener la PR #1 como Draft, no cambiar su base, no fusionar, n
 ### Decisión provisional
 
 La revisión estática inicial no ha identificado una ruptura evidente del aislamiento del runtime ni del manejo de sesión Drive en los fragmentos revisados. Sin embargo, la ausencia de `_headers` en la rama integrada constituye un bloqueo de verificación de CSP. La auditoría del conjunto de 127 commits y la validación del Preview integrado siguen pendientes. No se autoriza PR hacia `main`, merge ni despliegue.
+
+
+## Configuración Cloudflare Pages aportada por el propietario — 29-12-2026
+
+**Fuente:** texto de la pantalla Build / Variables and secrets / Bindings / Runtime / General compartido por el propietario. No se recibió exportación de API ni acceso directo al Dashboard.
+
+- Proyecto Pages: `cursos2027`.
+- Repositorio conectado: `ProyectoxDi/PythonV1`.
+- Rama de producción configurada: `feature/google-auth-progress`.
+- Despliegues automáticos: habilitados.
+- Build command, output directory y root directory: vacíos en la pantalla compartida.
+- Build cache: deshabilitado.
+- Build watch paths: `*`.
+- Deploy hooks: ninguno definido.
+- No se mostraron variables/secrets ni bindings configurados.
+- Los Preview deployments son públicos por defecto; no se indicó una política de Cloudflare Access.
+
+### Implicaciones
+
+- La rama de producción declarada no es `main` sino `feature/google-auth-progress`. Con la configuración aportada, un push/merge únicamente a `main` no debería ser tratado como despliegue de producción por Pages mientras no cambie esa selección. La conducta efectiva debe confirmarse en el registro de despliegues de Pages.
+- Los despliegues automáticos están habilitados y el watch path `*` incluye cambios en el repositorio. No empujar cambios a `feature/google-auth-progress` sin autorización expresa.
+- La URL Preview compartida (`https://35f703c7.cursos2027.pages.dev/`) no identifica por sí sola la rama ni el commit que publicó el artefacto. Debe confirmarse en Pages > Deployments > detalle del deployment.
+- La captura/texto de Build settings no expone cabeceras HTTP ni reglas de seguridad. El archivo `_headers` continúa ausente en la rama de integración. No se ha verificado CSP ni otras cabeceras en la URL indicada.
+- Los Preview son públicos por defecto. No introducir datos reales ni secretos en la validación. La opción Cloudflare Access puede restringirlos, pero no se activa en esta auditoría sin autorización/configuración validada.
+
+### Evidencia aún necesaria
+
+1. En el detalle del deployment Preview, confirmar branch y commit SHA publicados.
+2. En DevTools > Network > documento principal > Response Headers, aportar valores de `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` y `Strict-Transport-Security` (si aparece). Ocultar cookies y cualquier valor sensible.
+3. Verificar también headers de un recurso JavaScript servido por la misma Preview si se sospecha configuración por ruta.
+
+La URL Preview no pudo abrirse desde el entorno de auditoría por un fallo de resolución DNS; no se declara inspección HTTP ni visual. La verificación de cabeceras queda pendiente de evidencia del navegador del propietario.
