@@ -288,3 +288,105 @@ button:disabled { cursor: not-allowed; opacity: .65; }
 .editor-tool-button svg { margin-right: 5px; }
 .code-card { transform: rotate(2deg); }
 @media (max-width: 720px) { .code-card { transform: rotate(1deg); } }
+
+
+/* Ajustes de consistencia solicitados · cabecera y editor */
+.main-header .header-auth .btn,
+.main-header .header-auth .google-login-button,
+.main-header .header-back-button,
+.main-header .theme-toggle-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 7px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: none;
+}
+.main-header .header-auth .btn,
+.main-header .header-auth .google-login-button {
+  background: rgba(255,255,255,.08);
+  color: #f8fafc;
+}
+.main-header .header-auth .btn:hover,
+.main-header .header-auth .google-login-button:hover,
+.main-header .header-back-button:hover,
+.main-header .theme-toggle-button:hover {
+  background: rgba(255,255,255,.15);
+  border-color: rgba(255,255,255,.38);
+  color: #fff;
+  transform: none;
+}
+.main-header .header-auth .google-login-button .google-logo {
+  width: 16px;
+  height: 16px;
+  flex-basis: 16px;
+}
+.main-header .header-back-button,
+.main-header .theme-toggle-button {
+  width: 36px;
+  padding: 0;
+  color: #f8fafc;
+  background: transparent;
+}
+.main-header .header-back-button svg,
+.main-header .theme-toggle-button svg {
+  width: 16px;
+  height: 16px;
+}
+.editor-heading-icon {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border: 1px solid #dce7f3;
+  border-radius: 8px;
+  background: #edf3fa;
+  color: var(--color-primary);
+}
+.editor-heading-icon svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+}
+:root[data-theme="dark"] .editor-heading-icon {
+  border-color: #3a526c;
+  background: #263b51;
+  color: #c7ddf7;
+}
+
+/* El panel Python acompaña la altura total de la columna Blockly:
+   barra de acciones + separación + panel de bloques. */
+.editor-workspace-layout {
+  align-items: stretch;
+}
+.editor-workspace-layout .editor-python-panel {
+  height: auto;
+  min-height: 0;
+  align-self: stretch;
+}
+.editor-workspace-layout .editor-python-panel .editor-code-container {
+  height: 0;
+  min-height: 0;
+  flex: 1 1 0;
+}
+@media (max-width: 1050px) {
+  .editor-workspace-layout .editor-python-panel {
+    height: 500px;
+    min-height: 0;
+  }
+}
+@media (max-width: 600px) {
+  .editor-workspace-layout .editor-python-panel {
+    height: 440px;
+    min-height: 0;
+  }
+}
