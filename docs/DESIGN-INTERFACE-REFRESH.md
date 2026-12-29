@@ -23,3 +23,23 @@ La primera iteración utiliza una hoja de sobreescrituras controlada en vez de r
 
 ## Restricciones
 No fusionar, no desplegar producción, no modificar la rama principal. Mantener la arquitectura de seguridad y el plan Firebase Spark.
+
+
+## Cierre de validación funcional — 2026-12-29
+
+El usuario confirmó en el Preview de la rama de diseño:
+
+- V1–V11: PASS.
+- Corrección del icono de nivel en la pantalla de desafío: PASS.
+- La visualización SVG se presenta correctamente.
+- No se identificaron incidencias pendientes dentro del alcance probado.
+
+La mejora adicional del diseño móvil se aplaza deliberadamente; no bloquea esta iteración.
+
+La validación corresponde al Preview del commit `6c85a62d66635e87e0fe0ad82a16bd768632c19d`. No implica validación de producción.
+
+## Preparación de integración
+
+La rama de trabajo `integration/pre-main-validation` se creó desde el commit validado del rediseño. Se utilizará para preparar comprobaciones estáticas y documentación de convergencia. La PR #1 conserva su base `security/phase-4i-runtime-watchdog` y permanece Draft.
+
+No se ha modificado `main`, no se ha fusionado ninguna rama y no se ha desplegado producción.
