@@ -215,3 +215,37 @@ La política es la misma que se sometió a las nueve validaciones de CSP de la f
 - No se ha añadido HSTS ni otras cabeceras no verificadas.
 - No se modificaron `main`, `feature/google-auth-progress`, las ramas de origen, la configuración de producción ni Firebase.
 - No se autoriza todavía una PR hacia `main`, merge ni despliegue de producción.
+
+
+
+## Corrección de compatibilidad CSP para Blockly — 31-12-2026
+
+### Hallazgo y alcance
+
+En la revisión del editor se confirmó que la corrección previa de dimensiones del workspace sigue presente en `css/editor.css`: `#blockly-workspace` conserva `display:block`, `width/height:100%` y `flex:none`. La inicialización de Blockly, el toolbox y el redimensionamiento mediante `Blockly.svgResize()` y `ResizeObserver` también siguen en `js/editor.js`.
+
+La CSP incorporada en la integración mantenía `style-src 'self'` sin una excepción específica para atributos de estilo. Blockly posiciona elementos dinámicos de su toolbox/flyout mediante atributos `style`; por ello, la política podía impedir que el flyout mostrara los bloques aunque las categorías estuvieran visibles. Esta es la causa técnica más probable del síntoma, pero requiere confirmación funcional en el Preview.
+
+### Cambio aplicado
+
+En `_headers` se añadió únicamente:
+
+```text
+style-src-attr 'unsafe-inline'
+```
+
+Se conserva `style-src 'self'` para hojas y elementos de estilo. No se añadió `'unsafe-inline'` a `script-src`, ni se amplió `script-src`, `connect-src`, `frame-src` o `worker-src`. Tampoco se modificó el sandbox del iframe ni el runtime Python.
+
+Commit: `d8dca042005b8e9640dbe612c1cc62612f1a92a1`.
+
+### Validación pendiente en Preview
+
+1. Confirmar que el deployment corresponde a `integration/pre-main-validation` y contiene el commit anterior o uno posterior.
+2. En Network > documento principal > Response Headers, comprobar que la CSP efectiva contiene tanto `style-src 'self'` como `style-src-attr 'unsafe-inline'`.
+3. Abrir el editor y seleccionar varias categorías (Variables, Matemáticas, Decisiones y Repeticiones); comprobar que aparecen los bloques en el flyout y que pueden arrastrarse al workspace.
+4. Revisar Console: no debe haber violaciones CSP relacionadas con `style-src-attr` al abrir categorías. No deben aparecer nuevas violaciones de scripts.
+5. Repetir generación y ejecución Python, incluido `input()`, para descartar regresiones colaterales.
+
+El cambio es una corrección de compatibilidad acotada; no se declara resuelta la incidencia hasta que el propietario confirme las pruebas del Preview. El CI tampoco se considera aprobado para este nuevo HEAD hasta que exista un run exitoso asociado al commit.
+
+No se modificaron `main`, `feature/google-auth-progress`, las ramas originales, configuración de producción ni Firebase. No se realizó merge ni despliegue de producción.
