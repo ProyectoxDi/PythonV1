@@ -1395,12 +1395,10 @@ window.ACADEMIA.EDITOR = {
 
         toolbox: toolbox,
 
-        // Blockly 10.4.3 espera la constante de posición del toolbox.
-        // El fallback conserva compatibilidad si la constante no estuviera expuesta.
-        toolboxPosition:
-          typeof BlocklyLibrary.TOOLBOX_AT_LEFT !== "undefined"
-            ? BlocklyLibrary.TOOLBOX_AT_LEFT
-            : "start",
+        // En Blockly 10.4.3, "start" junto con horizontalLayout:false
+        // coloca el toolbox en el lateral izquierdo.
+        // TOOLBOX_AT_LEFT es una constante de métricas, no de esta opción.
+        toolboxPosition: "start",
         horizontalLayout: false,
 
         grid: {
