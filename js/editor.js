@@ -737,12 +737,12 @@ window.ACADEMIA.EDITOR = {
     const available =
       this.getAvailableCategories(topicId, challenge);
 
-    const toolbox = document.createElement("xml");
+    let toolboxXml = "";
 
 
     if (available.includes("inicio")) {
 
-      toolbox.innerHTML += `
+      toolboxXml += `
 
         <category
           name="Inicio"
@@ -772,7 +772,7 @@ window.ACADEMIA.EDITOR = {
 
     if (available.includes("datos")) {
 
-      toolbox.innerHTML += `
+      toolboxXml += `
 
         <category
           name="Datos"
@@ -802,7 +802,7 @@ window.ACADEMIA.EDITOR = {
 
     if (available.includes("variables")) {
 
-      toolbox.innerHTML += `
+      toolboxXml += `
 
         <category
           name="Variables"
@@ -817,7 +817,7 @@ window.ACADEMIA.EDITOR = {
 
     if (available.includes("matematicas")) {
 
-      toolbox.innerHTML += `
+      toolboxXml += `
 
         <category
           name="Matemáticas"
@@ -845,7 +845,7 @@ window.ACADEMIA.EDITOR = {
 
     if (available.includes("decisiones")) {
 
-      toolbox.innerHTML += `
+      toolboxXml += `
 
         <category
           name="Decisiones"
@@ -871,7 +871,7 @@ window.ACADEMIA.EDITOR = {
 
     if (available.includes("repeticiones")) {
 
-      toolbox.innerHTML += `
+      toolboxXml += `
 
         <category
           name="Repeticiones"
@@ -909,7 +909,7 @@ window.ACADEMIA.EDITOR = {
 
     if (available.includes("texto")) {
 
-      toolbox.innerHTML += `
+      toolboxXml += `
 
         <category
           name="Texto"
@@ -937,7 +937,7 @@ window.ACADEMIA.EDITOR = {
 
     if (available.includes("listas")) {
 
-      toolbox.innerHTML += `
+      toolboxXml += `
 
         <category
           name="Listas"
@@ -972,7 +972,7 @@ window.ACADEMIA.EDITOR = {
 
     if (available.includes("funciones")) {
 
-      toolbox.innerHTML += `
+      toolboxXml += `
 
         <category
           name="Funciones"
@@ -987,7 +987,7 @@ window.ACADEMIA.EDITOR = {
 
     if (available.includes("diccionarios")) {
 
-      toolbox.innerHTML += `
+      toolboxXml += `
 
         <category
           name="Diccionarios"
@@ -1017,7 +1017,7 @@ window.ACADEMIA.EDITOR = {
 
     if (available.includes("integracion")) {
 
-      toolbox.innerHTML += `
+      toolboxXml += `
 
         <category
           name="Integración"
@@ -1081,7 +1081,20 @@ window.ACADEMIA.EDITOR = {
     }
 
 
-    return toolbox;
+    const BlocklyLibrary = window.Blockly;
+
+    if (
+      !BlocklyLibrary ||
+      !BlocklyLibrary.utils ||
+      !BlocklyLibrary.utils.xml ||
+      typeof BlocklyLibrary.utils.xml.textToDom !== "function"
+    ) {
+      throw new Error("Blockly no dispone del analizador XML necesario para preparar las categorías.");
+    }
+
+    return BlocklyLibrary.utils.xml.textToDom(
+      "<xml>" + toolboxXml + "</xml>"
+    );
 
   },
 
