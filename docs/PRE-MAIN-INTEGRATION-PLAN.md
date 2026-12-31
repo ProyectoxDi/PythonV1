@@ -265,3 +265,23 @@ A partir de la captura del Preview `88c4951`, se identificó que el panel de tra
 Commit de CSS: `65b9355bb4b7c853166e59677260c3afc8f7968f`.
 
 **Validación pendiente en Preview:** confirmar que el toolbox vuelve a mostrar sus categorías en columna, que cada categoría despliega bloques, que se pueden arrastrar, que se genera Python y que la consola queda visible. Esta modificación corrige la distribución vertical; por sí sola no demuestra la causa del toolbox vacío. Si persiste, se requiere la consola del navegador y la respuesta CSP efectiva para diagnosticar el fallo sin ampliar permisos a ciegas.
+
+
+## Corrección adicional del editor — 31-12-2026
+
+La validación del usuario confirmó que el panel Blockly seguía creciendo verticalmente y que la categoría Inicio no mostraba bloques. La auditoría diferencial identificó un conflicto de cascada: `css/design-refresh.css` se carga después de `css/editor.css` y redefinía la altura del panel Python (`height:auto`, y alturas específicas en breakpoints), anulando parte del ajuste anterior.
+
+Correcciones aplicadas:
+
+- Se movieron las reglas decisivas de distribución al final de `css/design-refresh.css`, que es la última hoja cargada.
+- La columna Blockly ahora tiene altura total controlada: 520 px en escritorio, 500 px en tablet y 460 px en móvil; la barra de acciones queda dentro de esa altura y el panel de bloques ocupa el espacio restante.
+- El panel Python se alinea con la columna Blockly (520 px escritorio, 440 px tablet, 400 px móvil).
+- El contenedor Blockly usa flex-basis cero, `min-height:0` y recorte interno para impedir que el SVG expanda la página.
+- La consola limita el área de salida.
+- En `js/editor.js`, la posición del toolbox se fija con `BlocklyLibrary.TOOLBOX_AT_LEFT` de Blockly 10.4.3, con fallback a `"start"`, en vez de depender únicamente de la cadena.
+
+Commits:
+- `7d52783f1d263d26ff3e2b678640d9c94f84f88f` — posición izquierda explícita del toolbox.
+- `19d310b607b5127de211a64737aef3c26beafa0e` — reglas finales de layout tras la hoja de rediseño.
+
+No se cambió el runtime, sandbox, CSP ni el modelo de seguridad. La corrección debe validarse en el nuevo Preview: toolbox vertical, categoría Inicio con bloque `print`, apertura de categorías, arrastre, generación Python y consola visible. La auditoría estática explica el conflicto de cascada, pero no sustituye la prueba del navegador.
