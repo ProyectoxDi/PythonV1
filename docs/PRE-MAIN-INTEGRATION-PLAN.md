@@ -296,3 +296,14 @@ Se cambió la construcción para acumular el marcado de las categorías y conver
 Commit: `fc69cb0f6d12ed198683b689b62b7497e5a5c747`.
 
 La hipótesis del parser es una causa técnica plausible basada en la implementación encontrada; falta confirmación visual en Preview. Validar Inicio (bloque `text_print` con sombra `text`), el resto de categorías, arrastre y generación Python.
+
+
+## Corrección de posición del toolbox Blockly — 31-12-2026
+
+La revisión de la API de Blockly confirmó que `toolboxPosition` en las opciones de inyección utiliza los valores de cadena `"start"` y `"end"`. `TOOLBOX_AT_LEFT` es una constante de posición usada por métricas, no el valor que debe pasarse a esta opción. El uso de esa constante numérica podía provocar que el toolbox no se orientara como se esperaba.
+
+Se reemplazó por `toolboxPosition: "start"` manteniendo `horizontalLayout: false`, que coloca las categorías en el lateral izquierdo. No se modificaron las dimensiones ya validadas, la construcción XML del toolbox, CSP ni runtime.
+
+Commit: `29d5e8464dd9247abf51e8edf23d7e16649a1bc0`.
+
+Validación pendiente en Preview: confirmar que Inicio/Datos y las demás categorías aparecen verticalmente y abren sus bloques. Si la orientación se corrige pero los flyouts siguen vacíos, el siguiente paso será capturar los errores de consola y revisar el DOM/estilos efectivos, sin más cambios especulativos.
