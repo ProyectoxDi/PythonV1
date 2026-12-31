@@ -1382,8 +1382,12 @@ window.ACADEMIA.EDITOR = {
 
         toolbox: toolbox,
 
-        // Mantener las categorías en una columna lateral, no en una barra superior.
-        toolboxPosition: "start",
+        // Blockly 10.4.3 espera la constante de posición del toolbox.
+        // El fallback conserva compatibilidad si la constante no estuviera expuesta.
+        toolboxPosition:
+          typeof BlocklyLibrary.TOOLBOX_AT_LEFT !== "undefined"
+            ? BlocklyLibrary.TOOLBOX_AT_LEFT
+            : "start",
         horizontalLayout: false,
 
         grid: {
