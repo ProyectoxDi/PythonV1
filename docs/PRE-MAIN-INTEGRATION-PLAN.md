@@ -249,3 +249,19 @@ Commit: `d8dca042005b8e9640dbe612c1cc62612f1a92a1`.
 El cambio es una corrección de compatibilidad acotada; no se declara resuelta la incidencia hasta que el propietario confirme las pruebas del Preview. El CI tampoco se considera aprobado para este nuevo HEAD hasta que exista un run exitoso asociado al commit.
 
 No se modificaron `main`, `feature/google-auth-progress`, las ramas originales, configuración de producción ni Firebase. No se realizó merge ni despliegue de producción.
+
+
+## Ajuste de dimensiones del editor Blockly — 31-12-2026
+
+A partir de la captura del Preview `88c4951`, se identificó que el panel de trabajo ocupaba demasiado alto y empujaba la consola fuera de la vista. Se consolidó una regla final en `css/editor.css`:
+
+- Escritorio: panel Blockly y panel Python de 460 px.
+- Tablet: paneles apilados de 440 px.
+- Móvil: paneles de 400 px.
+- Consola: salida con máximo de 260 px en escritorio y 220 px en móvil.
+- El contenedor Blockly conserva dimensiones flexibles reales dentro del panel, y el toolbox/flyout puede desplazarse verticalmente.
+- No se cambió `js/editor.js`, el runtime, el sandbox ni la política CSP.
+
+Commit de CSS: `65b9355bb4b7c853166e59677260c3afc8f7968f`.
+
+**Validación pendiente en Preview:** confirmar que el toolbox vuelve a mostrar sus categorías en columna, que cada categoría despliega bloques, que se pueden arrastrar, que se genera Python y que la consola queda visible. Esta modificación corrige la distribución vertical; por sí sola no demuestra la causa del toolbox vacío. Si persiste, se requiere la consola del navegador y la respuesta CSP efectiva para diagnosticar el fallo sin ampliar permisos a ciegas.
