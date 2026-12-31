@@ -285,3 +285,14 @@ Commits:
 - `19d310b607b5127de211a64737aef3c26beafa0e` — reglas finales de layout tras la hoja de rediseño.
 
 No se cambió el runtime, sandbox, CSP ni el modelo de seguridad. La corrección debe validarse en el nuevo Preview: toolbox vertical, categoría Inicio con bloque `print`, apertura de categorías, arrastre, generación Python y consola visible. La auditoría estática explica el conflicto de cascada, pero no sustituye la prueba del navegador.
+
+
+## Corrección de carga de bloques en toolbox — 31-12-2026
+
+La altura del editor quedó validada por el usuario, pero la categoría Inicio continuaba sin mostrar bloques. La auditoría detectó que `buildToolbox()` construía el documento XML con `document.createElement("xml")` y múltiples inserciones mediante `innerHTML +=`. Ese mecanismo utiliza el parser HTML del navegador para construir una estructura que Blockly espera como XML de toolbox.
+
+Se cambió la construcción para acumular el marcado de las categorías y convertirlo mediante `Blockly.utils.xml.textToDom("<xml>…</xml>")`, validando antes que el parser XML de Blockly esté disponible. Se conservan los tipos de bloques, categorías y filtros por tema; no se altera el runtime, CSP, sandbox ni las dimensiones ya validadas.
+
+Commit: `fc69cb0f6d12ed198683b689b62b7497e5a5c747`.
+
+La hipótesis del parser es una causa técnica plausible basada en la implementación encontrada; falta confirmación visual en Preview. Validar Inicio (bloque `text_print` con sombra `text`), el resto de categorías, arrastre y generación Python.
